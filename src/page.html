@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>UMT Lahore • Campus Ride</title><meta name="theme-color" content="#fbfbfa"><script>try{if(localStorage.getItem('umt.onboard.1')){document.documentElement.classList.add('onboarded');document.querySelector('meta[name=theme-color]').content='#132539'}}catch(e){}</script><style>/*styles*/</style></head>
+<body>
+<canvas id="view" aria-label="3D campus tour"></canvas>
+<div id="hud">
+<header>
+<div class="brand"><div class="seal"><b>UMT</b></div><div><h1>UMT Lahore</h1><div class="sub">Johar Town, Lahore</div></div></div>
+<nav>
+<button class="panel env" id="weather" title="Time and weather" aria-label="Time and weather" aria-expanded="false"><i data-icon="sun"></i><span>Clear</span><em></em><span>Day</span><i data-icon="down"></i></button>
+<button class="panel round" id="camera" title="Switch camera (C)" aria-label="Switch camera"><i data-icon="cam"></i></button>
+<button class="panel round" id="audio" title="Ambient sound (F)" aria-label="Ambient sound"><i data-icon="mute"></i></button>
+<button class="panel round" id="help" title="Menu and controls (Esc)" aria-label="Menu and controls"><i data-icon="menu"></i></button>
+</nav>
+</header>
+<button id="progress" class="panel" aria-label="Open campus tour"><i data-icon="flag"></i><span id="count">0 / 42</span> discovered</button>
+<button id="tour" class="panel" aria-pressed="false"><i data-icon="map"></i><span>Guided tour</span></button>
+<div id="climate" class="panel" hidden><h3>Time of day</h3><div id="clocks"></div><h3>Weather</h3><div id="weathers"></div></div>
+<button id="marker" aria-label="Current destination"><span class="dest">Main Building</span><span class="diamond"><i data-icon="pin"></i></span><span class="distance">40 m</span></button>
+<div id="notification" role="status"></div>
+<div id="corner">
+<button id="mini" aria-label="Campus map" title="Campus map (M)"><canvas id="radar" width="378" height="378"></canvas><div class="round"><i data-icon="expand"></i></div></button>
+<div id="where"><i data-icon="pin"></i><span>UMT Greens</span></div>
+</div>
+<div class="middle">
+<div class="switch panel" role="group" aria-label="Travel mode">
+<button aria-label="Walk" data-mode="0" title="Walk (1)"><i data-icon="walk"></i>Walk</button>
+<button aria-label="Bicycle" data-mode="1" title="Bicycle (2)" class="selected"><i data-icon="bike"></i>Bicycle</button>
+<button aria-label="Car" data-mode="2" title="Car (3)"><i data-icon="car"></i>Car</button></div>
+<div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><i data-icon="mouse"></i> Drag to look</span><span><kbd>M</kbd> Map</span></div>
+</div>
+<div id="meter"><svg viewBox="0 0 164 140" class="arc"><path id="base" d="M25 115 A66 66 0 1 1 139 115" fill="none" stroke="#fff5" stroke-width="5" stroke-linecap="round"/><use href="#base" id="fill" pathLength="100"/><g id="ticks"></g></svg><div id="speed">0</div><div id="unit">KM/H</div><div id="gear"><i data-icon="bike"></i></div></div>
+<div id="flyKeys" hidden><button data-key="q" class="panel">−</button><span id="height"></span><button data-key="e" class="panel">+</button></div><div id="touch"><div><button data-key="a"><i data-icon="left"></i></button><button data-key="d"><i data-icon="right"></i></button></div><div><button data-key="s"><i data-icon="back"></i></button><button data-key="w"><i data-icon="forward"></i></button></div></div>
+</div>
+<div id="photoTools" hidden><button class="panel" id="closePhoto">Back to ride</button><button class="shutter" id="shutter" aria-label="Save a photo" title="Save a photo"></button></div>
+<dialog id="map"><button class="round close" aria-label="Close map"><i data-icon="x"></i></button><h2>Campus map</h2>
+<div class="mapBody"><div class="mapFrame"><canvas id="plan" width="800" height="840" aria-label="Map of campus stops"></canvas><div id="legend">Select a pin or a place</div></div>
+<div class="places"><input type="search" id="find" placeholder="Find a landmark" aria-label="Find a landmark"><div id="list"></div>
+<div class="detail"><h3 id="destination"></h3><p id="description"></p><a href="#" id="placeRef" target="_blank" rel="noopener noreferrer"></a><div><button id="route">Set waypoint</button><button id="travel" class="primary">Go there</button></div></div></div></div>
+</dialog>
+<dialog id="menu"><button class="round close" aria-label="Close menu"><i data-icon="x"></i></button><h2>Campus Ride</h2><p class="desc">Explore UMT in Johar Town. Get close to each landmark to collect its flag. Your discoveries stay on this device. Guided tour starts you at the Main Gate and takes you to all 42 stops. Steer or brake at any time to take control.</p>
+<div class="links"><button id="jumpGate">White car gate</button><button id="jumpJet">Jet 1203</button><button id="jumpGirls">Girls Gate</button><button id="jumpBoys">Boys Gate</button><button id="fly">Fly over campus</button><button id="restart">Restart game</button><button id="openMap"><i data-icon="map"></i> Campus map</button><button id="photo"><i data-icon="cam"></i> Photo mode</button><button id="home"><i data-icon="home"></i> Return to lawn</button><button id="full"><i data-icon="expand"></i> Full screen</button></div>
+<div id="controls"><div>Car gate &nbsp; / &nbsp; Jet 1203 <b>G &nbsp; / &nbsp; J</b></div><div>Drone up &nbsp; / &nbsp; down <b>E &nbsp; / &nbsp; Q</b></div><div>Move and turn <b>W A S D &nbsp; / &nbsp; Arrow keys</b></div><div>Look around and zoom <b>Drag &nbsp; / &nbsp; Scroll</b></div><div>Walk, bicycle, car <b>1 &nbsp; 2 &nbsp; 3</b></div><div>Run or boost &nbsp; / &nbsp; Brake <b>Shift &nbsp; / &nbsp; Space</b></div><div>Camera &nbsp; / &nbsp; Map &nbsp; / &nbsp; Sound <b>C &nbsp; / &nbsp; M &nbsp; / &nbsp; F</b></div><div>Bell or horn &nbsp; / &nbsp; Reset position <b>H &nbsp; / &nbsp; R</b></div></div>
+<p class="desc" id="record"></p><p class="desc">On touchscreens, hold the arrows to move and swipe to look. Tap a building to find it on the map. Cars stop at nearby roads. Choose Walk for pedestrian areas.</p>
+<details><summary>About the campus &amp; references</summary><p>An unofficial 3D interpretation of the Lahore campus. The outdoor layout combines UMT’s campus plan, satellite views and 2026 footage. The links below include additional videos for comparison. Distances, smaller paths, building heights and some later additions are estimated. SAI uses the campus name supplied for the former Cohort building. The STD2 wing is provisional. Individual shopfronts, the ILM Office, the exact spacing of the gates and the internal roads are approximations. The entrance order follows a campus visitor’s description. The nearby blocks and the minor road behind the canteen are compressed for play. Signs and game penalties are illustrative.</p>
+<div class="refs"></div></details><button id="fromGate">Drive from Main Gate</button><button id="resume" class="primary">Resume tour</button></dialog>
+<div id="loading"><div class="seal"><b>UMT</b></div><h2>UMT Lahore</h2><p id="status">Preparing the campus…</p></div>
+<section id="gate" aria-labelledby="gateTitle">
+<p class="gateHey"><span class="heyW">Salam<svg class="heyLine" viewBox="0 0 200 24" aria-hidden="true"><path d="M3 15c34-9 77-12 121-9 26 2 48 6 73 1M18 20c42-6 95-6 150-2" pathLength="1"></path></svg></span>, I'm</p>
+<h1 class="gateName" id="gateTitle"><span class="line l1">Hasnain</span><span class="line l2">Muavia<i class="sq" aria-hidden="true"></i></span></h1>
+<figure class="gatePortrait"><img src="portrait.png" alt="Hasnain Muavia, who made this ride" width="819" height="1024"></figure>
+<div class="gateCopy">
+<p class="gateLede">A love for UMT.</p>
+<p class="gateLead">An unofficial tour of UMT Lahore, made so you can move through Johar Town the way a student does.</p>
+<form id="join" novalidate>
+<label for="mail">Email</label>
+<div class="gateRow">
+<input id="mail" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@umt.edu.pk" maxlength="180" aria-describedby="mailError">
+<button id="joinBtn" type="submit">Come aboard</button>
+</div>
+<p id="mailError" role="alert" hidden>Enter a full email address, then try again.</p>
+</form>
+</div>
+</section>
+<script>/*game*/</script></body></html>
