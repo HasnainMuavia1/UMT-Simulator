@@ -8,11 +8,14 @@ import lawnScan from './scans/lawn.jpg'
 export const state={
  t:{value:0},rain:{value:0},night:{value:0},dusk:{value:0},grey:{value:0},
  wind:{value:.28},light:{value:new T.Color(0xd3e8fc)},mirror:{value:null},reflectMatrix:{value:new T.Matrix4()},
- hasReflection:{value:0}
+ hasReflection:{value:0},flood:{value:0}
 }
+let pending=0,settle=null
+// Resolves when the ground scans are ready, so the first view never shows untextured black roads.
+export const texturesReady=new Promise(done=>{settle=()=>{if(pending===0)done()}})
 function load(url,normal=false){
  if(typeof Image==='undefined')return null
- const tex=new T.TextureLoader().load(url)
+ const tex=new T.TextureLoader().load(url,()=>{pending--;settle()},undefined,()=>{pending--;settle()});pending++
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8
  if(!normal)tex.colorSpace=T.SRGBColorSpace
  return tex
@@ -91,20 +94,32 @@ export function surface(m,kind){
   `:kind==='road'?`
    vec2 p0=vCampus.xz;
    vec3 raw=texture2D(map,p0*.212).rgb*vec3(3.83,5.12,6.1);
+   raw=mix(raw,vec3(.105,.102,.097),smoothstep(.13,.24,dot(raw,vec3(.3,.57,.13)))*.88);
    float value=dot(raw,vec3(.3,.57,.13));
    float patina=terrain(.32*p0);
    float repairs=smoothstep(.55,.565,terrain(.26*p0+.17*patina));
    float joint=smoothstep(.029,.002,abs(fract(p0.x*.224+.011*noise21(p0*3.))-.5));
    float groove=1.-smoothstep(.002,.015,abs(terrain(p0*.79+5.)-.36));
    diffuseColor.rgb*=mix(vec3(value),raw,.45)*(.68+patina*.54+repairs*.12)
-         *(1.-.22*joint-.35*groove);
+         *(1.-.16*joint-.09*groove);
   `:`
-   vec2 p0=vCampus.xz;vec2 uv=p0*vec2(2.6,4.7);
+   // Interlocking concrete pavers: running bond, worn edges, odd replacements and grime.
+   vec2 p0=vCampus.xz;vec2 uv=p0*${kind==='walk'?'vec2(4.6,9.2)':'vec2(2.5,5.)'};
    uv.x+=step(1.,mod(floor(uv.y),2.))*.5;
-   vec2 tile=min(fract(uv),1.-fract(uv))/max(fwidth(uv),vec2(.001));
-   float grout=1.-smoothstep(.1,1.3,min(tile.x,tile.y));
-   vec3 tileCol=texture2D(map,p0*.26).rgb;
-   diffuseColor.rgb*=mix(vec3(.49,.437,.354),tileCol,.28)*(.83+.13*h21(floor(uv))+.13*terrain(p0*.59))*(1.-grout*.23);
+   vec2 cellId=floor(uv),inBrick=min(fract(uv),1.-fract(uv)),px=fwidth(p0)*${kind==='walk'?'vec2(4.6,9.2)':'vec2(2.5,5.)'};
+   float seen=1.-smoothstep(.18,.75,max(px.x,px.y));
+   vec2 gap=smoothstep(vec2(0.),vec2(.035,.07)+px,inBrick);
+   float grout=(1.-gap.x*gap.y)*seen;
+   float bevel=(smoothstep(.02,.12,fract(uv.y))-smoothstep(.88,.98,fract(uv.y)))*seen;
+   float lot=h21(cellId+3.1),tone=h21(cellId);
+   float grime=terrain(p0*.43+9.),spots=smoothstep(.62,.8,noise21(p0*2.7+terrain(p0)*2.));
+   vec3 ash=vec3(.43,.415,.385),clay=vec3(.43,.215,.15),sandy=vec3(.50,.45,.365);
+   vec3 brick=${kind==='walk'?'mix(ash,clay,step(.71,lot)*.82)':'mix(sandy,ash,smoothstep(.25,.75,lot)*.7)'};
+   brick*=mix(.95,.8+.36*tone,max(seen,.25));
+   brick*=.9+.16*noise21(p0*61.)*seen+.08*bevel;
+   brick*=mix(1.12,.72,smoothstep(.3,.72,grime))*(1.-.16*spots);
+   brick=mix(brick,brick*vec3(.8,.92,.7),smoothstep(.55,.78,terrain(p0*.21+40.))*.5);
+   diffuseColor.rgb=mix(brick,vec3(.13,.12,.1),grout*.72);
   `
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',code.replace('smoothstep(.029,.002,','1.-smoothstep(.002,.029,'))
   if(kind==='grass'){shader.uniforms.parched={value:dust||m.map}}
@@ -114,7 +129,7 @@ export function surface(m,kind){
   }
   if(kind==='road'&&m.normalMap)shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vNormalMapUv=(modelMatrix*vec4(transformed,1.)).xz*.212;')
  }
- m.customProgramCacheKey=()=>kind+'-v2'
+ m.customProgramCacheKey=()=>kind+'-v3'
  return m
 }
 export function stone(m){
@@ -128,7 +143,7 @@ export function stone(m){
    float fine=noise21(uvStone*68.)*.118+terrain(uvStone*.46)*.183;
    float streak=terrain(uvStone*vec2(8.,.54)+.1*noise21(uvStone*17.));
    float falloff=1.-smoothstep(.05,2.13,vCampus.y);
-   diffuseColor.rgb*=mix(1.,.896+fine-.09*hazy-.20*falloff-(.06+.15*uRain)*streak,limestone);
+   diffuseColor.rgb*=mix(1.,.896+fine-.09*hazy-.20*falloff-(.06+.15*uRain)*streak,limestone)*(1.-uRain*(.13+.2*streak));
   `)
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 posXZ=vec2(-vCampus.x,vCampus.z);
@@ -167,5 +182,38 @@ export function windowGlass(m,bright){
    #include <opaque_fragment>`)
  }
  m.customProgramCacheKey=()=>bright?'window':'shadowglass'
+ return m
+}
+
+// Leaves and fronds bend with the wind, harder in the monsoon gusts.
+export function sway(m,reach){
+ m.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{campusTime:state.t,uWind:state.wind})
+  shader.vertexShader='uniform float campusTime,uWind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   float lift=smoothstep(1.,7.,position.y)*uWind*`+reach.toFixed(3)+`;
+   float gusty=.55+.45*sin(campusTime*.43+position.x*.03);
+   transformed.x+=lift*gusty*(.7+.5*sin(campusTime*1.7+position.x*.31+position.z*.23)+.22*sin(campusTime*5.3+position.x*2.1+position.y*1.7));
+   transformed.z+=lift*.5*sin(campusTime*1.3+position.z*.37)+lift*.16*sin(campusTime*6.1+position.z*2.3+position.y);
+   transformed.y+=lift*.22*sin(campusTime*3.1+position.x*1.3+position.z*1.1);`)
+ }
+ m.customProgramCacheKey=()=>'sway-'+reach
+ return m
+}
+
+// Clear-coat look for cars: the sky, horizon and ground are picked up along the panels.
+export function lacquer(m,power){
+ m.onBeforeCompile=shader=>{
+  hook(shader)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 coatN=inverseTransformDirection(normal,viewMatrix),toEye=normalize(cameraPosition-vCampus),bounce=reflect(-toEye,coatN);
+   float above=smoothstep(-.06,.1,bounce.y+.03*noise21(bounce.xz*14.));
+   float trees=smoothstep(.02,.2,bounce.y-.16*noise21(bounce.xz*7.+3.));
+   vec3 scene=mix(vec3(.075,.07,.062)*(1.-.75*uNight),mix(vec3(.05,.065,.05)*(1.-.7*uNight),uLight*mix(1.,.62,smoothstep(.1,.9,bounce.y)),trees),above);
+   scene+=uLight*.35*smoothstep(.55,.75,noise21(bounce.xz/(abs(bounce.y)+.35)*2.2))*above*(1.-uNight);
+   float film=.055+.8*pow(1.-clamp(dot(coatN,toEye),0.,1.),3.6);
+   outgoingLight+=scene*film*`+power.toFixed(2)+`;
+   #include <opaque_fragment>`)
+ }
+ m.customProgramCacheKey=()=>'lacquer-'+power
  return m
 }

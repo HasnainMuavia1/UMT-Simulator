@@ -76,38 +76,63 @@ h2{font-size:25px;letter-spacing:-.6px;margin-bottom:17px}.desc,details p,.detai
 #weathers button{font-size:12px}#record{font-variant-numeric:tabular-nums;color:#ffd574}
 
 html.onboarded #gate{display:none!important}
-#gate{--cobalt:oklch(50% .255 266);--ink:oklch(17% .03 266);--paper:oklch(99% .003 255);--signal:oklch(66% .215 36);--muted:oklch(49% .022 264);position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:clamp(1rem,3vw,3.5rem) clamp(1rem,3vw,3.5rem) 0;overflow:clip;isolation:isolate;background:var(--paper);color:var(--ink);font-family:"Archivo",system-ui,sans-serif;font-size:1.0625rem;font-weight:400;line-height:1.55;user-select:text}
+#gate{--fs:min(20.4vw,9.5rem);--px:max(1.1rem,env(safe-area-inset-left),env(safe-area-inset-right));--cobalt:oklch(50% .255 266);--ink:oklch(17% .03 266);--paper:oklch(99% .003 255);--signal:oklch(66% .215 36);--muted:oklch(49% .022 264);position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:max(1rem,env(safe-area-inset-top)) var(--px) max(1rem,env(safe-area-inset-bottom));overflow:hidden auto;isolation:isolate;background:var(--paper);color:var(--ink);font-family:"Archivo",system-ui,sans-serif;font-size:1.0625rem;font-weight:400;line-height:1.55;user-select:text}
 #gate ::selection{background:var(--cobalt);color:var(--paper)}
-.gateHey{position:relative;z-index:6;margin:clamp(.5rem,3vh,2.2rem) 0 -.05em .04em;font:italic 400 clamp(2.2rem,4.8vw,6rem)/1 "Instrument Serif",Georgia,serif;color:var(--cobalt)}
+.gateHey{position:relative;z-index:6;flex:none;margin:0 0 .16em;font:italic 400 max(2.1rem,calc(var(--fs)*.36))/1 "Instrument Serif",Georgia,serif;color:var(--cobalt)}
 .heyW{position:relative;display:inline-block}
-.heyLine{position:absolute;left:-2%;right:-4%;bottom:-.32em;width:106%;height:.36em;overflow:visible;pointer-events:none}
+.heyLine{position:absolute;left:-2%;right:-4%;bottom:-.28em;width:106%;height:.36em;overflow:visible;pointer-events:none}
 .heyLine path{fill:none;stroke:var(--signal);stroke-width:3;stroke-linecap:round}
-.gateName{position:relative;z-index:1;margin:0;font:600 clamp(4.4rem,18.6vw,23rem)/.8 "Clash Display","Archivo",system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase}
+.gateName{position:relative;z-index:1;flex:none;margin:0;font:600 var(--fs)/.8 "Clash Display","Archivo",system-ui,sans-serif;letter-spacing:-.045em;text-transform:uppercase}
 .gateName .line{position:relative;display:block;white-space:nowrap}
 .gateName .l1{color:var(--ink)}
 .gateName .l2{text-align:right;color:var(--cobalt)}
 .sq{display:inline-block;width:.13em;height:.13em;margin-left:.03em;background:var(--signal);vertical-align:baseline}
-.gatePortrait{position:absolute;z-index:3;top:12%;left:10%;right:auto;bottom:auto;height:84%;width:auto;aspect-ratio:819/1024;margin:0;pointer-events:none}
-.gatePortrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
-.gateCopy{position:absolute;z-index:6;right:clamp(1rem,3vw,3.5rem);top:36%;display:grid;gap:.55rem;width:min(17rem,30vw)}
-.gateLede{margin:0;font:500 clamp(1.15rem,1.6vw,1.6rem)/1.2 "Clash Display","Archivo",system-ui,sans-serif;text-wrap:balance}
-.gateLead{margin:0;color:var(--muted);font-size:1rem;line-height:1.45}
+/* Stacked (phones, upright tablets): the portrait takes the space left between the name and the card. */
+.gatePortrait{position:relative;z-index:3;flex:1 0 clamp(13.5rem,62vw,30rem);margin:calc(var(--fs)*-.72) calc(var(--px)*-1) 0;pointer-events:none}
+.gatePortrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.gateCopy{position:relative;z-index:6;flex:none;display:grid;gap:.6rem;margin:-3.5rem calc(var(--px)*-1) calc(max(1rem,env(safe-area-inset-bottom))*-1);padding:1.25rem max(var(--px),calc((100vw - 34rem)/2)) max(1.25rem,env(safe-area-inset-bottom));border:solid oklch(91% .01 262);border-width:1px 0 0;border-radius:24px 24px 0 0;background:var(--paper)}
+.gateLede{margin:0;font:500 clamp(1.15rem,1.5vw,1.4rem)/1.2 "Clash Display","Archivo",system-ui,sans-serif;text-wrap:balance}
+.gateBio,.gateLead{margin:0;font-size:.98rem;line-height:1.45}
+.gateBio{color:var(--ink);max-width:36rem}
+.gateLead{color:var(--muted)}
 #gate form{margin:0}
-#gate label{display:block;margin:0 0 8px;font-size:.95rem}
+#gate label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gateRow{display:flex;flex-direction:column;gap:8px}
 #gate input{width:100%;min-height:48px;border:1px solid oklch(88.5% .012 262);border-radius:999px;background:#fff;color:var(--ink);padding:0 18px;font:400 16px "Archivo",system-ui,sans-serif;user-select:text}
 #gate input::placeholder{color:var(--muted)}
 #gate input[aria-invalid=true]{border-color:var(--signal)}
-#gate button{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--cobalt);color:var(--paper);font:500 1rem "Archivo",system-ui,sans-serif}
+#gate button{width:100%;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--cobalt);color:var(--paper);font:500 1rem "Archivo",system-ui,sans-serif}
 #gate button:hover,#gate button:active{background:var(--ink);transform:none}
 #gate button:disabled{opacity:.55;cursor:progress}
 #gate button:focus-visible,#gate input:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px}
 #mailError{margin:0;color:var(--signal);font-size:.95rem}
-@media(max-width:760px){
- .gateHey{margin-top:1.5rem;font-size:2.5rem}
- .gateName{font-size:20.5vw}
- .gatePortrait{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:118%;height:auto;margin:-16vw -9% 0}
- .gateCopy{position:relative;right:auto;bottom:auto;width:auto;margin:1.25rem 0 1.5rem}
+@media(min-width:480px){
+ .gateRow{flex-direction:row}
+ #gate input{flex:1;min-width:0}
+ #gate button{width:auto;flex:none}
+}
+/* Side by side (laptops, sideways tablets): name across the top, portrait standing in front of it, card on the right. */
+@media(min-width:700px) and (orientation:landscape){
+ #gate{--fs:min(17.6vw,calc((100dvh - 26rem)*.56));--px:max(clamp(1.1rem,3vw,3.75rem),calc((100vw - max(var(--fs)*5.4,80rem))/2));overflow:hidden}
+ .gatePortrait{position:absolute;bottom:0;left:28.5%;height:min(80dvh,50vw);aspect-ratio:819/770;margin:0;transform:translateX(-50%)}
+ .gateCopy{position:absolute;right:var(--px);bottom:max(1.25rem,env(safe-area-inset-bottom));width:min(33rem,41vw);gap:.8rem;margin:0;padding:clamp(1.15rem,1.9vw,1.75rem);border-width:1px;border-radius:28px}
+ .gateLede{font-size:clamp(1.3rem,2vw,1.85rem)}
+ .gateBio,.gateLead{font-size:clamp(.98rem,1.15vw,1.08rem)}
+ #gate input,#gate button{min-height:54px}
+}
+/* Short and wide (sideways phones): name and portrait share the left, card fills the right. */
+@media(min-width:560px) and (max-height:600px) and (orientation:landscape){
+ #gate{--fs:min(11.2vw,30dvh);--px:max(1.1rem,env(safe-area-inset-left),env(safe-area-inset-right));overflow:hidden auto}
+ .gateName{width:4.7em}
+ .gatePortrait{position:absolute;bottom:0;left:calc(var(--px) + var(--fs)*2.35);height:74dvh;aspect-ratio:819/770;margin:0;transform:translateX(-50%)}
+ .gateCopy{position:absolute;right:var(--px);top:50%;bottom:auto;width:min(26rem,calc(100vw - var(--px)*2 - var(--fs)*4.9));margin:0;gap:.6rem;padding:1rem;transform:translateY(-50%)}
+ .gateLede{font-size:1.15rem}
+ .gateLead{font-size:.9rem}
+ #gate input,#gate button{min-height:46px}
+ .gateRow{flex-direction:column}
+ #gate input{flex:none}
+ #gate button{width:100%}
+ .gateBio{font-size:.9rem;line-height:1.4}
 }
 #placeRef{color:#badeff;display:block;font-size:13px;line-height:1.35;margin:2px 0 12px;text-underline-offset:3px;overflow-wrap:anywhere}
 .detail #description{margin-bottom:7px;min-height:0}

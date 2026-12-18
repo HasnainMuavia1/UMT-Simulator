@@ -83,4 +83,4 @@ export function pattern(kind){
  let mat=matte(0xffffff,{map})
  return surface(mat,kind)
 }
-export const grass=pattern('grass'),paving=pattern('stone'),asphalt=pattern('road')
+export const grass=pattern('grass'),paving=pattern('stone'),asphalt=pattern('road'),footway=pattern('walk')

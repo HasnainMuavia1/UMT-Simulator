@@ -54,6 +54,19 @@ export function roadDist(x,z,[a,b,c,d,w]){
  const t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1)
  return Math.hypot(x-a-(c-a)*t,z-b-(d-b)*t)-w/2
 }
+// Raised footways run beside the roads and drop to the carriageway at junctions and path crossings.
+export const KERB=.15
+export const crossing=(x,z,own)=>roads.some((r,j)=>j!==own&&roadDist(x,z,r)<.3)||paths.some(p=>roadDist(x,z,p)<-.15)
+export function footing(x,z){
+ let on=false
+ for(const r of roads){const d=roadDist(x,z,r);if(d<.1)return 0;if(d<2)on=true}
+ return on&&!paths.some(p=>roadDist(x,z,p)<-.15)?KERB-.035:0
+}
+// Depth of the monsoon flood inside the kerbs of the Greens: 0 at the bank, 1 in the basin.
+export function flooding(x,z){
+ const bank=Math.min(x+97.15-(74-z)*.212,23.3-x,z+38.85,71.5-z)
+ return bank<=0?0:Math.min(1,.45+bank/14)
+}
 export const blocks=[]
 export function solid(x,z,w,d,h=12){blocks.push({x,z,w:w/2,d:d/2,h})}
 export function free(x,z,r=.33,height=0){

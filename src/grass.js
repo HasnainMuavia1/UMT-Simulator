@@ -29,7 +29,7 @@ export function blades(){
   float rnd=fract(seed.w*6.17);
   float h=(.036+rnd*.057)*(.41+.74*smoothstep(.07,.58,growth))*(1.-smoothstep(.31,.49,distance2/sideLength));
   float bank=min(min(p.x-(-98.+(74.-p.y)*.212),22.-p.x),min(p.y+39.,72.-p.y));
-  if(greens)h*=mix(1.,.04,rain*smoothstep(.8,9.,bank));
+  if(greens)h*=1.-rain;
   float a=seed.z*6.28;
   float bend=position.y*position.y;
   vec2 offset=vec2(sin(a),cos(a))*(position.x*(.009+.011*rnd)+h*bend*.43);

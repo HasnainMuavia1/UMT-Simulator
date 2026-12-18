@@ -1,6 +1,6 @@
 import {T,PI,city,group,box,mesh,orb,rod,cyl,plaque,matte,paint,shade,halo,lit,darkGlass,cream,steel,white,flat} from './art.js'
 import {solid} from './world.js'
-const blue=0x115599,ink=0x163566,stone=0xd9c9af,teal=0x163b75,red=0xd74434
+const blue=0x115599,ink=0x183673,stone=0xd9c9af,teal=0x163b75,red=0xd74434
 function wall(x,z,length,angle,banner=true){
  const p=group(city,x,0,z,angle)
  box(p,stone,0,1.36,0,length,2.72,.36)

@@ -1,5 +1,6 @@
 import {T,V,world,city,PI,group,box,orb,cyl,rod,matte,mesh,shade,pick,random,steel,cream,blue,white,lit,glass,darkGlass,bake,plaque} from './art.js'
-import {free,solid} from './world.js'
+import {state,lacquer} from './surfaces.js'
+import {free,solid,footing,flooding} from './world.js'
 const skin=0xc67d4e,hair=0x231e24,navy=0x182843,honey=0xb56e27,tyre=0x161b21,chrome=0xadc3c6,seat=0x43322d
 export function cyclist(){
  const root=group(world),body=group(root),wheels=[],pedals=[]
@@ -125,37 +126,93 @@ function walker(parent,hero=false){
  return {root,animate:(t,strength=1)=>{b.position.y=.904+.041*strength*Math.abs(Math.sin(t*3.7))
   legs.forEach((g,i)=>{g.rotation.x=(i?1:-1)*.5*strength*Math.sin(t*3.7);arms[i].rotation.x=-g.rotation.x*.86})}}
 }
-const ruby=matte(0xe82024,{emissive:0xff2514,emissiveIntensity:.58})
+// Modern saloon: body and glasshouse are lofted through cross-sections, so panels curve in both directions.
+const AXLE=1.36
+const curve=(keys,z)=>{
+ if(z<=keys[0][0])return keys[0][1]
+ for(let i=1;i<keys.length;i++)if(z<=keys[i][0]){
+  const [a,u]=keys[i-1],[b,v]=keys[i],p=keys[i-2]||keys[i-1],n=keys[i+1]||keys[i],t=(z-a)/(b-a),h=b-a
+  const m=(v-p[1])/(b-p[0]||1)*h,k=(n[1]-u)/(n[0]-a||1)*h
+  return (2*t**3-3*t*t+1)*u+(t**3-2*t*t+t)*m+(3*t*t-2*t**3)*v+(t**3-t*t)*k
+ }
+ return keys.at(-1)[1]
+}
+function loft(from,to,steps,around,point,closed){
+ const pos=[],idx=[],n=around+1
+ for(let i=0;i<=steps;i++){
+  // Sections bunch up at the nose and tail, where the surface turns fastest.
+  const z=from+(to-from)*(.5-.5*Math.cos(PI*i/steps))
+  for(let j=0;j<=around;j++)pos.push(...point(z,j/around),z)
+ }
+ for(let i=0;i<steps;i++)for(let j=0;j<around;j++){const a=i*n+j;idx.push(a,a+1,a+n,a+n,a+1,a+n+1)}
+ if(closed)for(const [row,z,flip] of [[0,from,0],[steps,to,1]]){
+  const base=pos.length/3;let y=0
+  for(let j=0;j<=around;j++){const k=(row*n+j)*3;pos.push(pos[k],pos[k+1],z);y+=pos[k+1]/n}
+  pos.push(0,y,z+(flip?.03:-.03))
+  for(let j=0;j<around;j++)flip?idx.push(base+j,base+j+1,base+n):idx.push(base+j+1,base+j,base+n)
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g
+}
+const WIDE=[[-2.2,.66],[-2.1,.79],[-1.9,.875],[-1.36,.925],[0,.915],[1.3,.94],[1.85,.9],[2.1,.82],[2.22,.7]]
+const DECK=[[-2.2,.66],[-2.08,.735],[-1.75,.81],[-1.1,.89],[-.4,.95],[.8,.97],[1.6,1.0],[2.05,1.0],[2.22,.93]]
+const SILL=[[-2.2,.36],[-2.05,.26],[-1.4,.2],[1.4,.2],[2.05,.27],[2.22,.42]]
+const CROWN=[[-1.12,.86],[-.75,1.08],[-.3,1.31],[.15,1.425],[.6,1.445],[1.05,1.39],[1.5,1.24],[1.85,1.07],[2.0,.98]]
+const bend=(v,e)=>Math.sign(v)*Math.abs(v)**e
+const bodyAt=(z,f)=>{
+ const a=f*2*PI,w=curve(WIDE,z),top=curve(DECK,z),low=curve(SILL,z),y=Math.sin(a)
+ // The flank tucks in under a shoulder line and again at the sill.
+ return [bend(Math.cos(a),.42)*w*(1-.07*Math.max(0,y)**3-.05*Math.max(0,-y)**2),(top+low)/2+bend(y,.62)*(top-low)/2]
+}
+const glassAt=(z,f,grow=0)=>{
+ const a=f*PI,w=curve(WIDE,z)*.9,top=curve(CROWN,z),base=.84,up=Math.sin(a)**.72
+ return [bend(Math.cos(a),.5)*w*(1-.29*up*(top-base)/.6)*(1+grow),base+(top-base)*up+grow*.2]
+}
+let body,cabin,rails,arch
+const gloss=new Map,paintwork=c=>{if(!gloss.has(c))gloss.set(c,lacquer(matte(c,{roughness:.3,metalness:.25,side:T.DoubleSide}),.85));return gloss.get(c)}
+const tint=lacquer(matte(0x0a0f14,{roughness:.12,metalness:.2,side:T.DoubleSide}),1.25)
+const led=matte(0xf4f8ff,{emissive:0xdfeaff,emissiveIntensity:.95}),tail=matte(0xff2a22,{emissive:0xff1a10,emissiveIntensity:.95})
+const shut=matte(0x0c0f12,{side:T.DoubleSide})
 function auto(parent,c,hero=false){
+ body??=loft(-2.2,2.22,34,44,bodyAt,true);cabin??=loft(-1.1,1.98,24,22,(z,f)=>glassAt(z,f))
+ rails??=[.135,.865].map(f=>{
+  const path=[];for(let i=0;i<=18;i++){const z=-1.06+3*i/18,[x,y]=glassAt(z,f,.012);path.push(V(x,y,z))}
+  return new T.TubeGeometry(new T.CatmullRomCurve3(path),28,.026,6)
+ })
+ arch??=new T.CircleGeometry(.425,26,-.12,PI+.24)
+ const coat=paintwork(c),dark=0x0e1114
  let root=group(parent),p=group(root),wheels=[]
- shade(p,0,0,3.9,6.01,.05)
- box(p,tyre,0,.39,0,1.88,.29,4.15)
- box(p,c,0,.706,0,1.944,.551,4.25)
- box(p,c,0,1.04,.278,1.809,.32,3.038)
- box(p,darkGlass,0,1.304,.32,1.79,.572,2.21)
+ shade(p,0,0,3.5,5.9,.05)
+ mesh(p,body,coat);mesh(p,cabin,tint);for(const g of rails)mesh(p,g,coat)
+ box(p,dark,0,.3,0,1.66,.12,3.5)
+ // Nose: one slim light blade, deep-set lamps and a low intake.
+ box(p,led,0,.612,-2.222,1.16,.022,.03)
+ box(p,dark,0,.45,-2.185,.98,.1,.06);box(p,0x2a3036,0,.4,-2.21,.8,.012,.07)
+ // Tail: full-width light bar, dark diffuser and plate recess.
+ box(p,tail,0,.83,2.245,1.26,.036,.03);box(p,dark,0,.48,2.2,1.16,.15,.09)
+ box(p,dark,0,.66,2.236,.62,.17,.025);box(p,white,0,.66,2.25,.54,.13,.012)
+ rod(p,coat,[-.62,1.015,2.07],[.62,1.015,2.07],.022,.022,8)
  for(let s of [-1,1]){
-  box(p,darkGlass,0,1.293,.32+s*1.258,1.769,.124,.99).rotation.x=s===1?.73:-.73
-  box(p,c,0,1.585,.352,1.837,.12,2.38)
-  box(p,c,s*.892,1.31,.072,.079,.63,.103)
-  box(p,c,s*.873,1.28,-.957,.096,.986,.098).rotation.x=.833
-  box(p,c,s*.874,1.28,1.597,.1,.971,.13).rotation.x=-.833
-  box(p,steel,s*.938,1.14,-.818,.37,.122,.2)
-  box(p,ruby,s*.732,.834,2.134,.442,.162,.085)
-  box(p,lit,s*.692,.818,-2.144,.48,.198,.086)
+  const front=group(p,s*.755,.625,-2.105,s*-.62);box(front,led,0,.012,-.02,.2,.03,.05);
+  const rear=group(p,s*.79,.832,2.135,s*.75);box(rear,tail,0,0,.012,.24,.036,.05)
+  box(p,dark,s*.865,.255,0,.07,.1,2.0)
+  for(const z of [-.62,.4,1.2])box(p,dark,s*.906,.62,z,.012,.4,.008)
+  for(const z of [.2,1.0])box(p,0xb9c0c6,s*.912,.79,z,.014,.018,.17)
+  const [bx,by]=glassAt(.42,s>0?.1:.9,.004);rod(p,dark,[s*.83,.86,.42],[bx*.9,by+.02,.42],.026,.02,6)
+  rod(p,dark,[s*.82,.93,-.62],[s*.95,.975,-.64],.016);orb(p,coat,s*1.0,.995,-.62,.095,.055,.062)
   for(let k of [-1,1]){
-   box(p,chrome,s*.977,.921,.76*k+.22,.033,.043,.223)
-   let wheel=group(root,s*.948,.349,k*1.39)
-   for(let [color,r,t] of [[tyre,.345,.186],[chrome,.227,.204],[steel,.175,.213],[chrome,.073,.222]]){
-    let m=cyl(wheel,color,0,0,0,r,r,t,hero?22:10);m.rotation.z=PI/2
+   const a=mesh(p,arch,shut,s*.95,.35,k*AXLE);a.rotation.y=s*PI/2
+   let wheel=group(root,s*.862,.35,k*AXLE)
+   for(let [color,r,t] of [[tyre,.35,.2],[0x15181b,.262,.208]]){let m=cyl(wheel,color,0,0,0,r,r,t,hero?30:14);m.rotation.z=PI/2}
+   for(let i=0;i<5;i++)for(const e of hero?[-.16,.16]:[0]){
+    const q=i*1.2566+e;box(wheel,0xc3c9ce,0,.145*Math.cos(q),.145*Math.sin(q),.222,.235,hero?.026:.06).rotation.x=q
    }
-   if(hero)for(let i=0;i<3;i++)box(wheel,chrome,0,0,0,.22,.046,.398).rotation.x=PI*i/3
+   const cap=cyl(wheel,0xc3c9ce,0,0,0,.048,.048,.228,12);cap.rotation.z=PI/2
+   if(hero){const rim=mesh(wheel,new T.TorusGeometry(.254,.011,6,30),0xc3c9ce,s*.104,0,0);rim.rotation.y=PI/2}
    wheels.push(hero?bake(wheel):wheel)
   }
  }
- box(p,steel,0,.777,-2.132,.91,.228,.068)
- box(p,white,0,.63,2.143,.565,.16,.043)
- if(hero){plaque(p,'LEA  1990',0,.629,2.17,.53,.144,'#eeefe2','#152e45');bake(p)}
- return {root,animate:t=>wheels.forEach(w=>w.rotation.x=-t/.345)}
+ if(hero){plaque(p,'LEA  1990',0,.66,2.258,.5,.12,'#eeefe2','#152e45');bake(p)}
+ return {root,animate:t=>wheels.forEach(w=>w.rotation.x=-t/.35)}
 }
 // Gate staff in the dark OSSV uniform: shirt, trousers, belt and peaked cap.
 function guard(x,z,yaw){
@@ -180,11 +237,11 @@ function guard(x,z,yaw){
  bake(p);solid(x,z,.42,.42,1.7)
 }
 export function actors(){
- const rides=[walker(world,true),cyclist(),auto(world,0xe85a32,true)]
+ const rides=[walker(world,true),cyclist(),auto(world,0x1d4f94,true)]
  for(let j=0;j<12;j++){
   for(let [x,z] of [[47.4+j*2.8,29],[47.4+j*2.8,70],[21.4+j*2.8,151],[21.4+j*2.8,176]]){
    if((z===70&&x>75)||!free(x,z,1.6))continue
-   let car=auto(city,pick([0xd9deda,0xb3c7ce,0x223847,0xf5f0de,0x6e3132]))
+   let car=auto(city,pick([0xd5d8d8,0x8d979d,0x1d2b38,0xeeede6,0x6d1f24]))
    car.root.position.set(x,.049,z);solid(x,z,2,4.35,1.64)
   }
  }
@@ -237,7 +294,7 @@ export function actors(){
  },update(t,x,z,camera){
   for(let a of people){
    let k=(2*a.phase+t*a.speed)%2,r=1-Math.abs(k-1),px=a.x+a.dx*r,pz=a.z+a.dz*r
-   a.root.visible=Math.hypot(px-x,pz-z)<85&&free(px,pz,.09)
+   a.root.visible=Math.hypot(px-x,pz-z)<85&&free(px,pz,.09)&&!(state.flood.value&&flooding(px,pz)>0)
    if(!a.root.visible)continue
    if(camera&&camera.position.y<3.3){
     let ax=-camera.position.x,az=camera.position.z,wx=x-ax,wz=z-az
@@ -245,7 +302,7 @@ export function actors(){
     if(Math.hypot(px-ax-u*wx,pz-az-u*wz)<.6&&u<.8){a.root.visible=false;continue}
    }
    let d=Math.hypot(px-x,pz-z),s=Math.max(0,1-d/2.7)
-   a.root.position.set(px+(px-x)/Math.max(.01,d)*s*1.43,.061,pz+(pz-z)/Math.max(.01,d)*s*1.43)
+   a.root.position.set(px+(px-x)/Math.max(.01,d)*s*1.43,.061+footing(px,pz),pz+(pz-z)/Math.max(.01,d)*s*1.43)
    a.root.rotation.y=Math.atan2(-a.dx,-a.dz)+(k>1?PI:0)
    a.animate(t*1.4+a.phase*6)
   }

@@ -1,5 +1,6 @@
-import {T,V,PI,tau,city,world,bake,group,box,mesh,orb,rod,cyl,plaque,flat,matte,paint,sign,shade,halo,lit,glass,darkGlass,sand,ivory,cream,umber,bark,blue,steel,white,green,pick,random,paving,asphalt,grass} from './art.js'
-import {roads,paths,solid,minX,roadDist} from './world.js'
+import {T,V,PI,tau,city,world,bake,group,box,mesh,orb,rod,cyl,plaque,flat,matte,paint,sign,shade,halo,lit,glass,darkGlass,sand,ivory,cream,umber,bark,blue,steel,white,green,pick,random,paving,footway,asphalt,grass} from './art.js'
+import {sway} from './surfaces.js'
+import {roads,paths,solid,minX,roadDist,crossing,KERB} from './world.js'
 const yellow=0xfbbc39,dirt=0x885337
 export const tube=matte(0x75daff,{emissive:0x364bff}),bluefloor=new T.MeshBasicMaterial({color:0x234bff,transparent:true,opacity:.35,depthWrite:false})
 function strip([x,z,a,b,w],c,h){
@@ -7,18 +8,53 @@ function strip([x,z,a,b,w],c,h){
  flat(g,c,0,h,0,w,len+w*.51)
  return [g,len]
 }
+const concrete=0xa39d90,gutter=0x6f6d68
 function drive(line,i){
- let [g,l]=strip(line,asphalt,.032+i*.0004),w=line[4]
+ let [g,l]=strip(line,asphalt,.032+i*.0004),w=line[4],count=Math.floor(l)
+ const at=(x,z)=>V(x,0,z).applyAxisAngle(V(0,1,0),g.rotation.y).add(g.position)
  for(let s of [-1,1]){
-  flat(g,paving,s*(w*.5+.98),.026,0,2.02,l)
-  for(let k=0;k<Math.floor(l);k++){
-   let x=s*w*.5,z=k+.5-l/2
-   let v=V(x,0,z).applyAxisAngle(V(0,1,0),g.rotation.y).add(g.position)
-   if(roads.some((line,j)=>j!==i&&roadDist(v.x,v.z,line)<.22))continue
-   box(g,k%2?0x383833:0xcea251,x,.077,z,.25,.14,1.005)
+  let from=-1
+  for(let k=0;k<=count;k++){
+   const z=k+.5-l/2,p=at(s*w*.5,z),q=at(s*(w*.5+1.1),z)
+   const open=k===count||crossing(p.x,p.z,i)||crossing(q.x,q.z,i)
+   if(!open){
+    box(g,k%2?0x3a3934:0xc79d4c,s*(w*.5+.06),.09,z,.17,.18,.985)
+    // Concrete edging at the back, and a tooled joint across the slab every third metre.
+    if(from<0)from=k
+    if(k%3===0)box(g,0x77726a,s*(w*.5+1.02),KERB+.001,z,1.72,.004,.022).castShadow=false
+   }else if(from>=0){
+    const n=k-from,mid=from+n/2-l/2
+    box(g,footway,s*(w*.5+1.05),KERB/2,mid,1.82,KERB,n)
+    box(g,concrete,s*(w*.5+2),KERB/2+.006,mid,.13,KERB+.012,n)
+    flat(g,gutter,s*(w*.5-.2),.0345+i*.0004,mid,.36,n)
+    // Lowered ends, so the slab meets the crossing instead of stopping dead.
+    for(const e of [-1,1]){
+     const ramp=box(g,footway,s*(w*.5+1.05),KERB/2-.03,mid+e*(n/2+.42),1.9,.06,.92)
+     ramp.rotation.x=e*.15
+    }
+    for(let d=from+7;d<k-3;d+=19){
+     box(g,0x2b2c2c,s*(w*.5-.2),.037+i*.0004,d-l/2,.26,.01,.44)
+     for(let b=-3;b<=3;b++)box(g,0x6a6c6e,s*(w*.5-.2),.042+i*.0004,d-l/2+b*.06,.24,.006,.026)
+    }
+    from=-1
+   }
   }
  }
- if(i===6)for(let z=2-l/2;z<l/2;z+=5)flat(g,white,0,.052,z,.13,2.6)
+ if(w<7)return
+ for(let z=2-l/2;z<l/2-1;z+=5){const p=at(0,z);if(!roads.some((r,j)=>j!==i&&roadDist(p.x,p.z,r)<1.5))flat(g,0xd8d4c6,0,.0525,z,.12,2.4)}
+}
+// Garden paths get a low concrete edge, open wherever another path or road joins.
+function edging(line,i){
+ const [x,z,a,b,w]=line,len=Math.hypot(x-a,z-b),g=group(city,(x+a)/2,0,(z+b)/2,Math.atan2(a-x,b-z))
+ for(const s of [-1,1]){
+  let from=-1
+  for(let k=0;k<=Math.floor(len);k++){
+   const p=V(s*(w*.5),0,k+.5-len/2).applyAxisAngle(V(0,1,0),g.rotation.y).add(g.position)
+   const open=k===Math.floor(len)||roads.some(r=>roadDist(p.x,p.z,r)<2.2)||paths.some((r,j)=>j!==i&&roadDist(p.x,p.z,r)<.25)||Math.abs(p.x-28)<5&&p.z>-41&&p.z<77
+   if(!open){if(from<0)from=k}
+   else if(from>=0){const n=k-from;if(n>1)box(g,concrete,s*(w*.5),.045,from+n/2-len/2,.12,.09,n);from=-1}
+  }
+ }
 }
 const foliage=[0x346234,0x789343,0x4b6b35,0x96a64e,0x37572c,0x708647]
 // Alpha-tested clusters built from broad leaves with midribs and twigs.
@@ -38,7 +74,7 @@ const leaves=paint(512,512,g=>{
  }
 })
 leaves.wrapS=leaves.wrapT=T.ClampToEdgeWrapping
-const leafPaint=[0xe7f8dc,0xb4d0b8,0xfffbcf].map(c=>matte(c,{map:leaves,alphaTest:.45,side:T.DoubleSide,roughness:.93}))
+const leafPaint=[0xe7f8dc,0xb4d0b8,0xfffbcf].map(c=>sway(matte(c,{map:leaves,alphaTest:.45,side:T.DoubleSide,roughness:.93}),.11))
 const leafSheet=new T.PlaneGeometry(1,1,3,3)
 let normals=leafSheet.attributes.normal
 for(let i=0;i<normals.count;i++){let n=V(i%4-1.5,2.3-Math.floor(i/4),.63).normalize();normals.setXYZ(i,n.x,n.y,n.z)}
@@ -60,7 +96,7 @@ function tree(x,z,h=7){
  }
  shade(p,0,0,h*1.26,h*1.41);solid(x,z,.6,.6,h*.52)
 }
-const palmLeaf=[0x326b38,0x448438,0x5b913e,0x759838,0x296342].map(c=>matte(c,{side:T.DoubleSide}))
+const palmLeaf=[0x326b38,0x448438,0x5b913e,0x759838,0x296342].map(c=>sway(matte(c,{side:T.DoubleSide}),.3))
 function palm(x,z,H=6){
  let p=group(city,x,0,z,random()*tau)
  solid(x,z,.56,.56,H)
@@ -270,7 +306,7 @@ export function landscape(){
  flat(city,grass,0,0,0,820,820)
  // Main lawn, entrance court and sheltered walkway.
  for(let [x,z,w,d] of [[0,-66,83,53],[0,-45,148,10],[73,-85,8,48],[37,-20,17,60],[37,36,17,61],[65,50,42,49],[38,162,36,34],[-74,140,55,9],[-7,98,39,10],[83,-28,6,25]])flat(city,paving,x,.011,z,w,d)
- paths.forEach((r,i)=>strip(r,paving,.015+i*.00031));roads.forEach(drive)
+ paths.forEach((r,i)=>{strip(r,paving,.015+i*.00031);edging(r,i)});roads.forEach(drive)
  greenRim();sports();solar();shuttle()
  // Covered parking beyond UMT Road.
  for(let i=0;i<3;i++){
@@ -331,8 +367,8 @@ export function landscape(){
   box(p,steel,0,8.37,2.3,.39,.147,.92)
   box(p,lit,0,8.28,2.37,.32,.051,.73);halo(post,8.28,79.95,3.5)
   solid(post,77.54,.21,.21,6.4)
-  box(city,0x434443,x,.067,84.86,.85,.021,.59)
-  for(let k=-4;k<=4;k++)box(city,0x151c1b,x+k*.081,.081,84.86,.044,.011,.49)
+  box(city,0x434443,x,.045,84.86,.5,.012,.34)
+  for(let k=-4;k<=4;k++)box(city,0x151c1b,x+k*.048,.052,84.86,.026,.006,.29)
  }
  for(let x of [-7,28,79,-74])for(let i=-3;i<=3;i++)flat(city,0xdad9c9,x+i*.59,.066,82,.29,6.32)
  for(let i=0;i<17;i++){
@@ -371,10 +407,15 @@ export function landscape(){
  for(let z of [29,70])for(let j=0;j<14;j++)flat(city,white,46+j*2.8,.036,z,.08,5.2)
  for(let z of [151,176])for(let j=0;j<13;j++)flat(city,white,20+j*2.8,.036,z,.08,5.2)
  // Boundary and planting, keeping both entries and the exit open.
+ const houses=[]
  for(let i=0;i<65;i++){
   let j=i%4,x=j===0?137:j===1?-182:random()*274-164,z=j===2?-156:j===3?221:random()*286-108
   let h=4+random()*10
-  box(city,pick([0xad947f,0xbcab99,0xe8cfb5,0xc9b7a2]),x,h/2,z,15,h,14)
+  const wall=pick([0xad947f,0xbcab99,0xe8cfb5,0xc9b7a2])
+  // Houses that run into each other tear their walls and windows apart.
+  if(houses.some(o=>Math.abs(o[0]-x)<16.2&&Math.abs(o[1]-z)<15.4))continue
+  houses.push([x,z])
+  box(city,wall,x,h/2,z,15,h,14)
   box(city,trimColor,x,h,z,15.6,.24,14.7)
   box(city,0x847660,x-2.1,h+.83,z,3,1.7,2.7)
   if(j===0||j===1)for(let k=0;k<4;k++)box(city,darkGlass,x,h*.67,z-5+k*3.22,15.14,1.41,1.51)

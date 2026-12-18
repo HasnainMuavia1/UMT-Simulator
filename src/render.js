@@ -1,4 +1,4 @@
-import {T,world,city,asphalt,paving,grass} from './art.js'
+import {T,world,city,asphalt,paving,footway,grass} from './art.js'
 import {state} from './surfaces.js'
 
 // One linear colour buffer with depth for contact shading, then the film response.
@@ -61,14 +61,24 @@ export function rendererPasses(renderer,camera){
    flare+=max(vec3(0.),bright-.78)/(1.+float(i)*.44);
   }
   col+=min(vec3(.38),flare)*(.075+.26*dark+.14*evening);
-  col*=1.1+.22*dark+.03*wet;
-  float tone=luma(col);
-  col=mix(vec3(tone),col,1.04-.16*wet);
-  col*=mix(vec3(1.02,.995,.97),mix(vec3(.74,.88,1.05),vec3(1.07,.97,.88),smoothstep(.1,.68,tone)),wet);
-  col*=1.-.32*dot(vUv-.5,vUv-.5);
+  // Grade: white balance, filmic curve, then split toning in perceptual space.
+  float day=(1.-dark)*(1.-evening);
+  vec3 balance=mix(mix(vec3(1.03,1.,.955),vec3(1.06,.985,.93),evening),vec3(.97,.985,1.03),dark);
+  balance=mix(balance,mix(vec3(.985,1.,1.005),vec3(.95,.985,1.04),dark),wet);
+  col*=balance*(.96+.36*dark+.06*evening+.1*wet);
   col=max(vec3(0.),col);
-  vec3 mapped=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
-  col=mix(col/(1.+col*.52),mapped,.56);
+  vec3 film=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14),soft=col/(1.+col*.62);
+  col=mix(soft,film,.72);
+  // Foliage and lawn lean olive, the way they do under a hazy sun.
+  float lush=max(0.,col.g-max(col.r,col.b));
+  col+=lush*vec3(.3,-.1,.02);
+  vec3 c=sqrt(clamp(col,0.,1.));
+  float l=luma(c);
+  c=mix(c,c*c*(3.-2.*c),.2+.06*day);
+  c+=(1.-l)*(1.-l)*mix(vec3(-.008,.002,.014),vec3(-.004,.002,.006),wet)+l*l*mix(vec3(.014,.006,-.014),vec3(.004,.004,.004),max(wet,dark));
+  c=mix(vec3(l),c,mix(1.08,.92,wet));
+  c*=1.-.34*dot(vUv-.5,vUv-.5);
+  col=c*c;
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
   gl_FragColor.rgb+=(rand-.5)*.006;
@@ -90,7 +100,7 @@ export function rendererPasses(renderer,camera){
    other.rotation.set(-camera.rotation.x,camera.rotation.y,0,'YXZ')
    other.updateMatrixWorld()
    state.reflectMatrix.value.multiplyMatrices(other.projectionMatrix,other.matrixWorldInverse)
-   const hide=city.children.filter(o=>[grass,paving,asphalt].includes(o.material)||o.material.transparent)
+   const hide=city.children.filter(o=>[grass,paving,footway,asphalt].includes(o.material)||o.material.transparent)
    const drops=world.children.filter(o=>o.userData.weather&&o.visible)
    for(let o of [...hide,...drops])o.visible=false
    renderer.setRenderTarget(mirror);renderer.render(world,other)

@@ -21,9 +21,9 @@ els.weather.children=Array.from({length:5},()=>new El)
 const modes=[0,1,2].map(mode=>Object.assign(new El,{dataset:{mode}}))
 Object.assign(global,{innerWidth:360,innerHeight:240,devicePixelRatio:1,location:{search:'?lite'},requestAnimationFrame:noop,addEventListener:(k,fn)=>events[k]=fn,document:{createElement:()=>new El,getElementById:k=>els[k],querySelector:()=>new El,querySelectorAll:k=>k==='[data-mode]'?modes:k==='#list button'?els.list.children:[],addEventListener:noop}})
 const instrument=readFileSync('src/play.js','utf8').replace('requestAnimationFrame(loop)\n}',`requestAnimationFrame(loop)
-}`).replace('$(\'loading\').hidden=true;',`$('loading').hidden=true;
+}`).replace('requestAnimationFrame(loop)\nconst reveal',`requestAnimationFrame(loop)
  globalThis.testGame={step(dt){t+=dt;step(dt)},get status(){return [touring,stage,target?.name,mode,cam,player.x,player.z,found.size]},player,cast,modeTo,setGuide,visit,places,lookout,home,drone};
-`)
+const reveal`)
 const {outputFiles:[file]}=await build({stdin:{contents:instrument,resolveDir:process.cwd()+'/src'},write:false,bundle:true,format:'esm',loader:{'.jpg':'dataurl'}})
 await import('data:text/javascript;base64,'+Buffer.from(file.contents).toString('base64'))
 const g=global.testGame
@@ -36,7 +36,13 @@ for(let i=0;i<54;i++)g.step(.05)
 events.keyup({key:'w'})
 assert.ok(g.player.x<103,'Straight through on the first ride')
 function press(key){const e={key,target:{tagName:'BODY'},preventDefault:noop};events.keydown(e);events.keyup(e)}
-for(let p of g.places){g.visit(p);g.step(.016);assert.equal(g.status[4],1);assert.ok(Math.hypot(g.player.x-p.sx,g.player.z-p.sz)<.02,'spawn at '+p.name)}
+for(const m of [0,1,2])for(let p of g.places){
+ g.modeTo(m);g.visit(p);g.step(.016)
+ assert.equal(g.status[3],m,'keeps the ride at '+p.name);assert.equal(g.status[4],0)
+ assert.ok(g.cast.rides[m].root.visible,'ride '+m+' visible at '+p.name)
+ if(m<2)assert.ok(Math.hypot(g.player.x-p.sx,g.player.z-p.sz)<.02,'spawn at '+p.name)
+}
+g.modeTo(1)
 press('v');press('m');assert.ok(els.map.open);assert.equal(els.list.children.length,42)
 for(const [q,i] of [['boys gate',8],['girls gate',25],['plain area',28],['main gate',10],['1203',28]]){
  els.find.value=q;els.find.oninput()

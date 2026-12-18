@@ -1,6 +1,6 @@
 import {referencesFor} from './references.js'
 import {software} from './software.js'
-import {state} from './surfaces.js'
+import {state,texturesReady} from './surfaces.js'
 import {blades} from './grass.js'
 import {rendererPasses} from './render.js'
 import {world,T,V,city,bake,PI} from './art.js'
@@ -8,7 +8,7 @@ import {buildings} from './buildings.js'
 import {landscape,wave} from './landscape.js'
 import {actors} from './actors.js'
 import {atmosphere} from './air.js'
-import {places,circuit,gate,free,drivable,parking,lots,clamp,nearest,navigator,roadDist,roads,paths,blocks} from './world.js'
+import {places,circuit,gate,free,drivable,parking,footing,flooding,lots,clamp,nearest,navigator,roadDist,roads,paths,blocks} from './world.js'
 import {$,icon,meter,notify,mapDraw} from './ui.js'
 function start(){
 const canvas=$('view'),prefs={antialias:true,powerPreference:'high-performance'}
@@ -33,7 +33,7 @@ function score(){$('record').textContent='Game fines · '+fineCount+'   /   Gate
 score()
 display=rendererPasses(renderer,camera)
 const player={x:-8,z:3,yaw:-.154,velocity:0}
-let mode=1,cam=0,clock=0,weather=0,t=0,spin=0,tilt=0,dist=0,zoom=1,photo=false,route=[],routeTime=-2,focus=places[0],target=places[0],pathfinder,steer=0
+let mode=1,cam=0,clock=0,weather=0,t=0,spin=0,tilt=0,dist=0,zoom=1,photo=false,route=[],routeTime=-2,focus=places[0],target=places[0],pathfinder,steer=0,swing=null,ground=0
 const held={},found=new Set(),radius=()=>[.28,.42,1.29][mode],modeIcon=['walk','bike','car'],camLabel=['Follow camera','First person','Aerial view','Top view','Free flight · E up, Q down']
 try{for(let id of JSON.parse(localStorage.getItem('umt.discover.1')||'[]'))if(places[id])found.add(id)}catch{}
 function updateCount(){$('count').textContent=found.size+' / '+places.length}
@@ -49,7 +49,7 @@ function setGuide(active){
  }
 }
 $('tour').onclick=()=>setGuide(!touring)
-function resetView(){spin=tilt=0;zoom=1}
+function resetView(){spin=tilt=0;zoom=1;swing=null}
 const lookout=[.127,.028,.21,.23,.21,.19,.22,0,.055,0,.052,.14,.19,.096,.23,.18,.31,0,0,.15,0,0,.18,.1,0,.069,.14,-.045,.12,.195,.105,.095,.208,.16,.139,.154,.025,.021,0,.01,.01,.08]
 function warp(x,z,yaw){
  inspecting=false
@@ -123,11 +123,23 @@ for(let k of ['mini','progress','marker','openMap'])$(k).onclick=openMap
 $('route').onclick=()=>{inspecting=false;setGuide(false);if(cam===4)cam=0;target=focus;routeTime=-2;map.close();notify('Follow the blue route · '+target.name)}
 function visit(p){
  if(map.open)map.close();if(menu.open)menu.close()
- setGuide(false);cam=1;if(mode===2)modeTo(0)
- target=p;warp(p.sx,p.sz,p===gate?PI/2:p.yaw)
- // Keep the bicycle pointing straight down the drive, with both gates in view.
- if(p===gate)spin=p.yaw-PI/2
- inspecting=true;tilt=lookout[p.i]-.03;notify(p.name)
+ setGuide(false)
+ // Arrive on the current ride. A camera without the rider in it would look like the ride had vanished.
+ if(cam===3||cam===4)cam=0
+ target=p
+ if(mode===2&&p!==gate){
+  // Cars arrive at the stop's bay, lined up with the road, with the camera facing the stop.
+  const [x,z]=bays[p.i],aim=Math.atan2(x-p.x,z-p.z)
+  let near=Infinity,yaw=0
+  for(const line of roads){const d=roadDist(x,z,line);if(d<near){near=d;yaw=Math.atan2(line[0]-line[2],line[1]-line[3])}}
+  if(Math.cos(yaw-aim)<0)yaw+=PI
+  warp(x,z,yaw);spin=Math.atan2(Math.sin(aim-yaw),Math.cos(aim-yaw))
+ }else{
+  warp(p.sx,p.sz,p===gate?PI/2:p.yaw)
+  // Keep the bicycle pointing straight down the drive, with both gates in view.
+  if(p===gate)spin=p.yaw-PI/2
+ }
+ inspecting=true;tilt=cam===1?lookout[p.i]-.03:cam===0?lookout[p.i]*.5:0;notify(p.name)
 }
 $('travel').onclick=()=>visit(focus)
 for(let [id,i] of [['jumpGate',10],['jumpGirls',25],['jumpBoys',8],['jumpJet',28]])$(id).onclick=()=>visit(places[i])
@@ -253,7 +265,8 @@ function step(dt){
  const a=+!!held.w-+!!held.s,turn=+!!held.a-+!!held.d,r=radius()
  let {x,z,velocity:v,yaw}=player
  let road=roads.some(line=>roadDist(x,z,line)<.6),field=!(road||paths.some(line=>roadDist(x,z,line)<0))&&z>-40&&z<73&&x<24
- let max=[held.shift?6.8:3.3,held.shift?12:8.2,held.shift?21:14.5][mode]*(field&&mode===2?.5:1)*(weather===2?.83:1)
+ const wade=state.flood.value*flooding(x,z)
+ let max=[held.shift?6.8:3.3,held.shift?12:8.2,held.shift?21:14.5][mode]*(field&&mode===2?.5:1)*(weather===2?.83:1)*(1-.5*wade)
  if(a||turn||touring)inspecting=false
  if(touring&&(a||turn||held[' ']))setGuide(false)
  const pass=(u,w)=>mode===2?drivable(u,w):free(u,w,r)
@@ -316,21 +329,32 @@ function step(dt){
  Object.assign(player,{x,z,yaw,velocity:v})
  const model=cast.rides[mode]
  cast.rides.forEach((a,i)=>a.root.visible=i===mode&&cam!==1&&!photo)
- model.root.position.set(x,.061,z);model.root.rotation.order='YXZ'
+ ground+=(footing(x,z)-.11*state.flood.value*flooding(x,z)-ground)*Math.min(1,dt*13);model.root.position.set(x,.061+ground,z);model.root.rotation.order='YXZ'
  model.root.rotation.set(0,yaw,mode===1?-steer*v*.019:0)
  model.animate(dist,Math.min(1,Math.abs(v)))
  let viewYaw=yaw+spin,baseH=mode===2?1.41:1.61
  let length=(cam===0?[5.35,6,8.37][mode]:cam===1?0:16)*zoom
  let height=cam===1?baseH:cam===2?29*zoom:(mode===2?3.1:1.98)+(zoom-1)*1.4
  let depth=length
- // The map edge is open ground. Only real obstacles pull the chase camera in,
- // and the rider stays visible unless the camera is inside the model.
+ // The map edge is open ground. Only real obstacles pull the chase camera in.
  if(cam===0){
-  depth=.85
-  for(let k=length;k>.9;k-=.22){
-   const u=x+k*Math.sin(viewYaw),w=z+k*Math.cos(viewYaw),h=baseH+(height-baseH)*k/length
-   if(blocks.every(b=>b.h<=h||Math.abs(u-b.x)>=b.w+.2||Math.abs(w-b.z)>=b.d+.2)){depth=k;break}
+  const reach=angle=>{
+   for(let k=length;k>.9;k-=.22){
+    const u=x+k*Math.sin(angle),w=z+k*Math.cos(angle),h=baseH+(height-baseH)*k/length
+    if(blocks.every(b=>b.h<=h||Math.abs(u-b.x)>=b.w+.2||Math.abs(w-b.z)>=b.d+.2))return k
+   }
+   return .85
   }
+  // With a wall right behind, swing around to the nearest open side so the ride stays in view.
+  const room=Math.min(length,[2.6,3.2,4.6][mode])
+  let goal=0,best=reach(viewYaw)
+  if(best<room)for(let k=1;k<=10&&best<room;k++)for(const side of (swing||0)<0?[-1,1]:[1,-1]){
+   const d=reach(viewYaw+side*k*.3)
+   if(d>best+.2){best=d;goal=side*k*.3}
+   if(best>=room)break
+  }
+  swing=swing===null?goal:swing+(goal-swing)*Math.min(1,dt*5)
+  viewYaw+=swing;depth=reach(viewYaw)
  }
  if(cam===0&&depth<1.05)model.root.visible=false
  let pitch=cam===1?.03:cam===2?-1.01:mode===2?-.138:.006
@@ -374,8 +398,8 @@ function step(dt){
     routeTime=-2;route=[]
     continue
    }
-   if(mode===2&&d>=6.6){if(t-parkHint>5){parkHint=t;notify('Parked · Switch to Walk to visit '+p.name)};continue}
    if(inspecting)continue
+   if(mode===2&&d>=6.6){if(t-parkHint>5){parkHint=t;notify('Parked · Switch to Walk to visit '+p.name)};continue}
    const idx=circuit.indexOf(p.i)+1
    target=places[circuit.slice(idx).concat(circuit.slice(0,idx)).find(i=>!found.has(i))]||null;routeTime=-2;route=[]
   }
@@ -420,17 +444,20 @@ function loop(now){
  requestAnimationFrame(loop)
 }
 const mailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=180
-function finishBoard(){try{localStorage.setItem('umt.onboard.1','1')}catch{}document.documentElement?.classList.add('onboarded');const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#132539';$('gate').hidden=true;clearKeys()}
+function finishBoard(){try{localStorage.setItem('umt.onboard.1','1')}catch{}document.documentElement?.classList.add('onboarded');const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#132539';$('gate').hidden=true;$('hud').inert=false;clearKeys()}
+$('hud').inert=boarding()
 $('join').onsubmit=async e=>{
  e.preventDefault()
  const email=$('mail').value.trim(),ok=mailOk(email)
  $('mailError').hidden=ok;$('mail').setAttribute('aria-invalid',String(!ok))
  if(!ok){$('mail').focus();return}
  $('joinBtn').disabled=true
- try{const res=await fetch('/api/onboard',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email})});if(res.status===400){$('mailError').hidden=false;$('joinBtn').disabled=false;return}}catch{}
+ try{const res=await fetch('/api/onboard',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email}),signal:AbortSignal.timeout?.(5000)});if(res.status===400){$('mailError').hidden=false;$('joinBtn').disabled=false;return}}catch{}
  finishBoard()
 }
 cam=0;target=gate;warp(gate.sx,gate.sz,PI/2);spin=gate.yaw-PI/2;inspecting=true
-fpsTime=performance.now();step(0);display.draw();$('loading').hidden=true;requestAnimationFrame(loop)
+fpsTime=performance.now();step(0);display.draw();requestAnimationFrame(loop)
+const reveal=()=>{$('loading').hidden=true}
+if(renderer.software)reveal();else Promise.race([texturesReady,new Promise(r=>setTimeout(r,6000))]).then(reveal)
 }
 try{start()}catch(e){$('status').textContent='Unable to open Campus Ride. Try a current browser. '+e.message;console.error(e)}
