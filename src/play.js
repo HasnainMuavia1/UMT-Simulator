@@ -184,7 +184,10 @@ function rainBed(rate){
  for(let v of data)peak=Math.max(peak,Math.abs(v))
  return {data,peak,len}
 }
-function sound(){
+// Sound is on unless the rider mutes it. Browsers only allow audio after a tap or key press, so it starts with the first one.
+let wanted=true;try{wanted=localStorage.getItem('umt.sound.1')!=='0'}catch{}
+const showSound=()=>{$('audio').innerHTML=icon(wanted?'sound':'mute');$('audio').setAttribute('aria-pressed',String(wanted))}
+function openAudio(){
  if(!ac){
   ac=new AudioContext();master=ac.createGain();master.connect(ac.destination)
   let buf=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),stream=ac.createBufferSource(),arr=buf.getChannelData(0)
@@ -201,14 +204,25 @@ function sound(){
   thunder=ac.createGain();thunder.gain.value=0;stream.connect(rumble).connect(thunder).connect(master)
   motor=ac.createOscillator();motor.type='triangle';gain=ac.createGain();gain.gain.value=0;motor.connect(gain).connect(master);motor.start()
  }
- ac.resume();on=!on;master.gain.value=on?.34:0;$('audio').innerHTML=icon(on?'sound':'mute');$('audio').setAttribute('aria-pressed',String(on))
+ if(!document.hidden&&ac.state!=='running')ac.resume()
 }
+function sound(next=!wanted){
+ wanted=next;showSound();try{localStorage.setItem('umt.sound.1',wanted?'1':'0')}catch{}
+ if(wanted)openAudio();on=wanted;if(master)master.gain.value=on?.34:0
+}
+function wakeSound(){
+ if(!wanted||!globalThis.AudioContext||on&&ac.state==='running')return
+ try{openAudio();on=!boarding();master.gain.value=on?.34:0}catch(e){console.warn('Sound unavailable',e)}
+}
+for(const type of ['pointerup','touchend','keydown','click'])document.addEventListener(type,e=>{if(!e.target.closest?.('#audio')&&!(e.key?.toLowerCase()==='f'&&!boarding()))wakeSound()},true)
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():on&&ac.resume()})
+showSound()
 function tone(f,vol,d,end=f,delay=0){
  if(!on)return
  let a=ac.createOscillator(),b=ac.createGain(),when=ac.currentTime+delay;a.frequency.setValueAtTime(f,when);a.frequency.exponentialRampToValueAtTime(end,when+d);b.gain.setValueAtTime(vol,when);b.gain.exponentialRampToValueAtTime(.0001,when+d);a.connect(b).connect(master);a.start(when);a.stop(when+d+.02)
 }
-function bell(){if(t-lastBell<.7)return;if(!on)sound();lastBell=t;if(mode===2){tone(320,.45,.52);tone(405,.34,.45)}else{tone(1890,.24,.93);tone(2520,.11,.6,2520,.14)}}
-$('audio').onclick=sound
+function bell(){if(t-lastBell<.7)return;if(!on)sound(true);lastBell=t;if(mode===2){tone(320,.45,.52);tone(405,.34,.45)}else{tone(1890,.24,.93);tone(2520,.11,.6,2520,.14)}}
+$('audio').onclick=()=>sound()
 let drag=null,lastDrag=-3,tap
 const picker=new T.Raycaster(),lotStops=[2,2,3,4,4,0,5,6,9,13,14,22,15,16,12,11,32,21,35,29,30,31,26,34,36]
 function inspect(clientX,clientY){
@@ -444,7 +458,7 @@ function loop(now){
  requestAnimationFrame(loop)
 }
 const mailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=180
-function finishBoard(){try{localStorage.setItem('umt.onboard.1','1')}catch{}document.documentElement?.classList.add('onboarded');const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#132539';$('gate').hidden=true;$('hud').inert=false;clearKeys()}
+function finishBoard(){try{localStorage.setItem('umt.onboard.1','1')}catch{}document.documentElement?.classList.add('onboarded');const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#132539';$('gate').hidden=true;$('hud').inert=false;clearKeys();wakeSound()}
 $('hud').inert=boarding()
 $('join').onsubmit=async e=>{
  e.preventDefault()

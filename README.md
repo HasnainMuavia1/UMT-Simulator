@@ -1,5 +1,7 @@
 # UMT Lahore · Campus Ride
 
+![A blue car beside the UMT Greens at sunset, with the Main Building behind](src/background.jpg)
+
 Open **dist/index.html** in a current desktop browser. The game works offline. WebGL 2 provides the full lighting and wet surfaces. A lighter Canvas renderer starts on devices without WebGL 2. Reference links open online.
 
 The first view faces the white car entrance. The blue Girls Gate is immediately to the left. Boys Gate is farther along the same road. Press **W** to enter straight ahead. For a car, select **Drive from Main Gate** in the menu. The two pedestrian entrances are excluded from car routes.
@@ -41,7 +43,7 @@ Approach each stop to add it to your discovery count. Progress uses local storag
 
 The STD entrance follows the two supplied photos. It has four lower cusped arches, five upper openings, a large pointed stone frame, broad steps, paired columns, wood screens, rooftop panels and palms. The model uses open areas for the main arcade, the solar walk and the café frontage. Most other interiors remain closed.
 
-The lawn combines sparse and leafy ground scans, moving blades and a worn cricket strip. Rain adds drops, gusts, splashes, puddle ripples and a reflected view of the buildings. The directional light, cloud cover, fog, wetness, lamps, vehicle lights and umbrellas respond to weather and time. The optional audio includes a delayed thunder sound and softer rain under covered walkways.
+The lawn combines sparse and leafy ground scans, moving blades and a worn cricket strip. Rain adds drops, gusts, splashes, puddle ripples and a reflected view of the buildings. The directional light, cloud cover, fog, wetness, lamps, vehicle lights and umbrellas respond to weather and time. The audio is on by default, starts with your first tap or key press, and includes a delayed thunder sound and softer rain under covered walkways.
 
 The aircraft stands at the bend between Palm Drive and South Drive. Look for the number 1203, round intake and splitter, paired canopy, roundels, exposed wheels, white supports, display plaque, flowers and clipped UMT hedge. Press J for the side profile, then select Zero Point on the map for the front view. The gallery uses offscreen renders of the same 3D scene. WebGL lighting, shadows, textures and people in motion can differ.
 
