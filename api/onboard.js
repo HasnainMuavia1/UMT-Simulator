@@ -8,9 +8,9 @@ async function save(email) {
     body: new URLSearchParams({[FIELD]: email}),
     signal: AbortSignal.timeout(4000)
   })
-  // Google answers 200 for a closed or changed form too, and only a saved response leaves out the question field.
+  // A refused answer shows the form again, and a closed or sign-in-only form redirects elsewhere.
   const page = await res.text()
-  if (!res.ok || page.includes('FB_PUBLIC_LOAD_DATA_') || res.url.includes('accounts.google.com')) throw new Error('Google Form refused the email: ' + res.status)
+  if (!res.ok || page.includes('<form') || !res.url.includes('/formResponse')) throw new Error('Google Form refused the email: ' + res.status)
 }
 
 export default async function handler(req, res) {
