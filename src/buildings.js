@@ -1,7 +1,8 @@
+import {grandMosque} from './masjid.js'
 import {street} from './street.js'
 import {zeroPoint} from './zero.js'
-import {T,PI,tau,city,group,box,mesh,orb,rod,cyl,plaque,matte,paint,sign,shade,halo,lit,glass,darkGlass,sand,ivory,cream,umber,bark,blue,steel,white,green,pick,random} from './art.js'
-import {solid,lots} from './world.js'
+import {T,PI,tau,city,group,box,mesh,orb,rod,cyl,plaque,matte,paint,sign,flat,shade,halo,lit,glass,darkGlass,sand,ivory,cream,umber,bark,blue,steel,white,green,pick,random} from './art.js'
+import {solid,lots,saiEntry} from './world.js'
 const gold=0xeeb343,trim=0xb18b69,shadow=0x986f51
 const lattice=matte(0xffedd2,{map:paint(384,384,(c,w,h)=>{
  c.fillStyle='#261f1d';c.fillRect(0,0,w,h);c.strokeStyle='#594136';c.lineWidth=1.8
@@ -116,6 +117,7 @@ function roofSolar(p,w,d,h){
  const boards=matte(0xa3acb7,{map:paint(256,256,g=>{g.fillStyle='#344461';g.fillRect(0,0,256,256);g.fillStyle='#7891a5';for(let i=0;i<256;i+=16){g.fillRect(i,0,i%64?1:3,256);g.fillRect(0,i,256,i%64?1:3)}})})
  for(let s of [-1,1])box(p,boards,0,h+.4,s*d*.23,w*.86,.12,d*.36).rotation.x=-.075
 }
+const fract=v=>v-Math.floor(v)
 function academic(x,z,w,d,h,rot,label,style='plain'){
  const p=group(city,x,0,z,rot),front=d/2,high=style==='tower',heritage=style==='sen'||style==='lib'
  let wall=high?0xe4d8be:heritage?0xe6d3b9:0xe1d1ba
@@ -123,9 +125,23 @@ function academic(x,z,w,d,h,rot,label,style='plain'){
  box(p,shadow,0,.29,0,w+.28,.58,d+.28)
  for(let [yy,over,col] of [[h-.36,.51,trim],[h,.81,umber],[h+.22,.66,ivory]])box(p,col,0,yy,0,w+over,.24,d+over)
  roofSolar(p,w,d,h)
+ // Roofs carry the plastic water tanks and stair head-rooms seen across Lahore, and downpipes run down the corners.
+ if(w>17){
+  for(const [sx,sz] of [[1,1],[-1,-1]]){
+   cyl(p,sx>0?0x1d2226:0x2f4f7a,sx*(w/2-1.1),h+.92,sz*(d/2-1.1),.55,.6,1.3,16)
+   cyl(p,0x15191c,sx*(w/2-1.1),h+1.62,sz*(d/2-1.1),.2,.28,.12,12)
+   box(p,0x6d6a64,sx*(w/2-1.1),h+.3,sz*(d/2-1.1),1.4,.12,1.4)
+  }
+ }
+ if(w>24&&!high){
+  box(p,wall,-(w/2-1.6),h+1.25,0,2.4,2.2,2.6)
+  box(p,umber,-(w/2-1.6),h+2.4,0,2.7,.16,2.9)
+ }
+ for(const [sx,sz] of [[1,1],[1,-1],[-1,1],[-1,-1]])cyl(p,0x8f877a,sx*(w/2+.08),h/2,sz*(d/2+.08),.075,.075,h,8)
  let floors=Math.floor(h/3.55)
  for(let j=0;j<4;j++){
   let depth=(j%2?w:d)/2,L=j%2?d:w,side=group(p,0,0,0,j*PI/2),n=Math.floor((L-1)/3.56)
+  if(style==='sai'&&j===0)continue
   if(heritage&&j!==2){
    let spacing=L/(n+1)
    for(let i=1;i<=n;i++){
@@ -154,11 +170,18 @@ function academic(x,z,w,d,h,rot,label,style='plain'){
      }
      box(side,trim,u,v-1,depth+.16,2.16,.13,.37)
      box(side,steel,u,v,depth+.21,.072,1.73,.08)
+     // Split AC condensers hang under some side windows. A position hash keeps the shared random sequence unchanged.
+     if(!high&&j&&k>0&&fract(Math.sin(x*1.7+z*3.1+u*12.9+v*7.3+j*5.7)*43758.5)<.24){
+      box(side,0xdcd8cd,u+.55,v-1.52,depth+.42,.86,.56,.34)
+      cyl(side,0x3b3f42,u+.42,v-1.52,depth+.6,.19,.19,.02,12).rotation.x=PI/2
+      box(side,0x9a958a,u+.55,v-1.84,depth+.3,.9,.05,.5)
+     }
     }
    }
    if(high)for(let i=1;i<floors;i++)box(side,i%3?trim:umber,0,i*h/floors,depth+.18,L,.21,.4)
   }
  }
+ if(style==='sai')return p
  if(heritage){
   box(p,ivory,0,h*.45,front+.47,11.4,h*.9,1.27)
   box(p,umber,0,h*.9,front+.57,11.99,.38,2)
@@ -184,58 +207,10 @@ function academic(x,z,w,d,h,rot,label,style='plain'){
  }
  box(p,darkGlass,0,1.39,front+1.16,3.8,2.78,.24)
  for(let i=-2;i<=2;i++)box(p,ivory,i*.9,1.42,front+1.32,.08,2.81,.14)
- if(style!=='sai')plaque(p,label,0,heritage?3.3:4,front+1.46,Math.max(4.7,label.length*.42),.95)
+ plaque(p,label,0,heritage?3.3:4,front+1.46,Math.max(4.7,label.length*.42),.95)
  shade(p,0,front,w*1.7,9)
  if(high){box(p,ivory,0,h+1,0,w*.77,2,d*.7);plaque(p,'UMT',0,h-1.67,front+.56,5,1.69)}
  return p
-}
-function mosque(){
- const p=group(city,-7,0,122,PI),alabaster=0xefe4cb,brass=matte(0xefbb49,{metalness:.24,roughness:.43})
- shade(p,0,14,53,22)
- function pointed(x,z,w,h,d,edge){
-  const s=new T.Shape(),r=w*.36
-  s.moveTo(-w/2,0);s.lineTo(-w/2,h);s.lineTo(w/2,h);s.lineTo(w/2,0);s.lineTo(r,0);s.lineTo(r,h*.69);s.quadraticCurveTo(r,h*.86,0,h*.95);s.quadraticCurveTo(-r,h*.86,-r,h*.69);s.lineTo(-r,0);s.closePath()
-  extrude(p,s,alabaster,x,0,z,d)
-  const band=new T.Shape();let k=r+.41
-  band.moveTo(-k,0);band.lineTo(-k,h*.69);band.quadraticCurveTo(-k,h*.88,0,h*.987);band.quadraticCurveTo(k,h*.88,k,h*.69);band.lineTo(k,0);band.lineTo(r,0);band.lineTo(r,h*.69);band.quadraticCurveTo(r,h*.86,0,h*.95);band.quadraticCurveTo(-r,h*.86,-r,h*.69);band.lineTo(-r,0);band.closePath();extrude(p,band,edge,x,0,z+.06,.085)
- }
- box(p,alabaster,0,5.8,-11,39,11.6,14);solid(-7,133,39,14)
- for(let s of [-1,1]){
-  box(p,alabaster,s*14.25,5,6,10.5,10,21);solid(-7+s*14.25,116,10.5,21)
-  box(p,alabaster,s*7,5,14,5,10,6);solid(-7+s*7,108,5,6)
-  for(let i=0;i<3;i++){
-   let x=s*(7.66+4*i)
-   windowArch(p,x,.5,17.02,3.58,7.93,0xdcb467);windowArch(p,x,.5,17.19,2.93,7.55,darkGlass)
-   for(let v of [-1,1])box(p,0xdcb467,x+v*1.65,3.71,17.3,.22,7.38,.25)
-   for(let k=0;k<4;k++)box(p,0xddd2bd,x,.12*k,.02*k+17.88-k*.16,3.08,.22,.41)
-   box(p,alabaster,x,5.21,17.26,2.74,.53,.13)
-  }
-  let side=group(p,s*19.5,0,-.8,s*PI/2)
-  for(let k=-3;k<=3;k++){
-   windowArch(side,k*4.29,.6,.14,3.15,7.92,trim)
-   windowArch(side,k*4.29,.75,.26,2.7,7.34,glass)
-   box(side,alabaster,k*4.29,5.4,.33,3,.48,.2)
-  }
-  for(let j=0;j<3;j++)pointed(s*(3+j*3.2),-3.8,3.13,8,.4,0xe5c183)
-  for(let j=0;j<2;j++)dome(p,s*13,10.04,9-j*9,1.69,1.45,brass)
-  for(let j=0;j<3;j++){box(p,alabaster,s*14.2,9.7+j*.21,6,11+j*.22,.18,21.4+j*.22)}
-  for(let i=0;i<12;i++)box(p,alabaster,s*9.4,10.45,i*1.2-3,.3,.8,.68)
-  box(p,alabaster,s*9.4,10.84,3.65,.36,.27,14)
-  solid(-7+4.1*s,104,1.3,8)
-  halo(-7+s*4,2,100,5)
- }
- pointed(0,21.5,9.55,12.4,7.5,gold)
- box(p,alabaster,0,11.5,15,10.8,2.58,9)
- pointed(0,-3.71,5.66,9,.5,gold)
- box(p,darkGlass,0,2.3,-3.76,4,4.6,.18)
- dome(p,0,12.77,14.7,3.25,2.52,brass);dome(p,0,11.56,-11,5.34,4.69,brass)
- dome(p,9.6,11.61,-11,1.73,1.62,brass)
- for(let i=-8;i<=8;i++)box(p,alabaster,1.04*i,12.02,-4,.73,.81,.41)
- box(p,alabaster,0,12.4,-4,18,.22,.51)
- box(p,0xede3d3,0,.012,9,20,.09,26)
- for(let k=-5;k<=5;k++){box(p,0xb8916f,k*1.45,.065,4,.04,.007,14);box(p,0xb8916f,0,.065,4+k*1.38,17,.007,.04)}
- for(let x of [-6,6])for(let i=0;i<7;i++){let z=22+i*.96;cyl(p,0xb24c30,x,.32,z,.36,.24,.58);orb(p,green,x,.84,z,.4,.49,.4,1)}
- box(p,blue,5.31,1.53,25.5,1.38,1.6,.1);plaque(p,'MASJID',5.31,1.6,25.6,1.3,.52)
 }
 function cafe(x,z,w,label,rot=0){
  let p=group(city,x,0,z,rot)
@@ -269,7 +244,7 @@ function gates(x,z,rot,name){
  for(let a of [0,PI])plaque(p,'UMT   |   '+name,0,4.56,Math.cos(a)*1.112,8.5,.658,'#113669','#fff',a)
 }
 export function buildings(){
- arcade();mosque()
+ arcade();grandMosque()
  function block(i,h,r,label,style){let [x,z,w,d]=lots[i];solid(x,z,w,d,h);return academic(x,z,r===-PI/2?d:w,r===-PI/2?w:d,h,r,label,style)}
  block(0,18.4,0,'SOUTH BLOCK');block(1,16,0,'SOUTH');block(2,17,0,'CENTRE BLOCK')
  block(3,16,0,'NORTH');const north=block(4,18.4,0,'NORTH BLOCK')
@@ -283,38 +258,9 @@ export function buildings(){
  for(let k=0;k<14;k++)rod(sen,white,[k%2?.9:-.9,24+k,0],[k%2?-.9:.9,25+k,0],.04)
  box(sen,lit,0,46,0,.24,.28,.24)
  designSchool();highRise()
- block(12,17.9,PI,'SCA')
- block(14,26,PI,'SAI','sai')
- let sai=group(city,79,0,115,PI)
- // The striped arch is the north bay, the first frontage on the right inside the Main Gate.
- const door=group(sai,-11,0,0)
- box(door,0xede0c6,0,10.3,13.86,10,20.6,1.4)
- windowArch(door,0,1,14.66,7.5,18.65,glass)
- for(let i=0;i<6;i++)box(door,steel,0,2.8+2.59*i,14.79,7.62,.083,.21)
- for(let x of [-2.56,-1.28,0,1.28,2.56])box(door,steel,x,9.47,14.86,.067,15.8,.12)
- for(let i=0;i<16;i++){
-  let a=i*PI/8,b=(i+1)*PI/8,l=i%2?1.34:2.82,r=i%2?2.82:1.34
-  rod(door,lit,[l*Math.sin(a),15.63+l*Math.cos(a),14.96],[r*Math.sin(b),15.63+r*Math.cos(b),14.96],.052)
- }
- for(let [y,w] of [[18.7,33.5],[21,27],[24.6,32]])box(sai,umber,0,y,13.87,w,.39,.66)
- for(let side of [1]){
-   box(sai,0xeadfc7,side*10.81,9.7,13.69,11.35,17.5,.59)
-   for(let floor=0;floor<4;floor++){
-    for(let j=0;j<3;j++){
-     let u=side*(7.4+j*3.32),v=2+3.53*floor
-     windowArch(sai,u,v-.1,14.035,2.12,3.15,0xb79c7d)
-     windowArch(sai,u,v,14.14,1.84,2.95,glass)
-     box(sai,steel,u,v+1.39,14.18,.055,2.84,.056)
-     box(sai,steel,u,v+1.96,14.18,1.83,.056,.074)
-     box(sai,ivory,u,v-.13,14.19,2.19,.17,.41)
-    }
-   }
-   for(let i=0;i<6;i++)windowArch(sai,side*(2.97+2.17*i),21.34,14.01,.76,2.4,glass)
- }
- portal(door,0,15.1,10.15,20.64,15.63,3.61,.3,0xeadecb,0x594135,.93)
- plaque(door,'SAI   |   SCHOOL OF ARTIFICIAL INTELLIGENCE',0,3.2,15.26,8,.72)
- solid(90,100.5,10.2,2.5)
- block(15,17.2,PI,'ADMINISTRATION');block(16,8,-PI/2,'HBL')
+ block(12,13.6,PI,'SCA')
+ block(14,19.47,PI,'SAI','sai');saiFront()
+ block(15,12.4,PI,'ADMINISTRATION');block(16,8,-PI/2,'HBL')
  diningHall();lawnLetters();services()
  cafe(79.2,-28,15,'SYMPOSIUM',PI/2)
  cafe(-96,140,12,'SYMPOSIUM CAFÉ',PI)
@@ -341,6 +287,200 @@ function sculpt(p,x,z,w,top,start,r,h,c,d=.26,flutes=0,y=0){
  pointedCut(s,r,start,h,flutes);s.closePath()
  return extrude(p,s,c,x,y,z,d)
 }
+// SAI / Cohort 1. Local +z points into the forecourt, +x to the viewer’s left.
+// The central bay projects past both wings. Its canopy shelters a raised lobby.
+function saiFront(){
+ const {x,z,rise,run,half,span,steps,landing,rampFront,rampBack}=saiEntry
+ const p=group(city,x,0,z,PI)
+ const stone=0xe6d9be,edge=0xf2e6cf,reveal=0x94836e,bronze=0x50403b,cap=0x443638,ink=0x252b30
+ const pinLight=matte(0xfff6d6,{emissive:0xffc979,emissiveIntensity:.78})
+ const mark=(u,d,w,l,h)=>solid(x-u,z-d,w,l,h)
+ const beam=(u,y,d,w,h,t,c)=>box(p,c,u,y,d,w,h,t)
+ const seam=(u,y,d,w,h,t=.04)=>beam(u,y,d,w,h,t,reveal)
+ function brow(u,y,d,w,depth){
+  beam(u,y-.19,d,w-.22,.29,depth-.2,bronze)
+  beam(u,y,d,w,.14,depth,cap)
+  beam(u,y+.092,d,w-.07,.054,depth-.06,0x87705d)
+  for(let j=1;j<=Math.round(w/1.75);j++)cyl(p,pinLight,u-w/2+w*j/(Math.round(w/1.75)+1),y-.357,d+depth*.3,.053,.053,.025)
+ }
+ function surround(u,y,w,h,d){
+  for(const s of [-1,1]){
+   beam(u+s*(w/2+.085),y+h/2,d,w>.9?.16:.085,h,.19,edge)
+   seam(u+s*(w/2+.012),y+h/2,d+.092,.024,h)
+  }
+  beam(u,y+h,d,w+.34,.14,.21,edge)
+  beam(u,y-.025,d,w+.42,.14,.33,reveal)
+  beam(u,y+.044,d,w+.37,.056,.38,stone)
+ }
+ function pointed(u,y,w,h,d){
+  const r=w/2,start=h-w*.55
+  beam(u,y+h/2,d,w+.04,h,.09,glass)
+  beam(u,y+h/2,d+.066,.045,h-.04,.045,ink)
+  for(let yy=y+.84;yy<y+start+.03;yy+=1.17)beam(u,yy,d+.068,w,.047,.062,ink)
+  sculpt(p,u,d+.136,w+.07,h,start,r*.99,h-start-.014,bronze,.062,0,y)
+  sculpt(p,u,d+.213,w+.16,h+.045,start+.036,r+.042,h-start,stone,.092,0,y)
+  surround(u,y,w+.15,h+.12,d+.201)
+ }
+ function band(u,y,d,r,width,n){
+  for(let j=0;j<n;j++){
+   const a=j*PI/n,b=(j+1)*PI/n+.0001
+   const q=new T.Shape()
+   q.absarc(0,0,r+width,a,b,false);q.absarc(0,0,r,b,a,true);q.closePath()
+   extrude(p,q,j%2?edge:0x62524c,u,y,d,.25)
+   rod(p,bronze,[u+r*Math.cos(a),y+r*Math.sin(a),d+.004],[u+(r+width)*Math.cos(a),y+(r+width)*Math.sin(a),d+.004],.012)
+  }
+ }
+ // Long horizontal cornices, shadowed roof returns and paired vertical lights.
+ for(const s of [-1,1]){
+  const u=s*11.65
+  brow(u,19.89,.46,11.38,1.57);brow(u,16.28,.51,11.34,1.63)
+  beam(u,1.1,.11,10.7,2.2,.28,0xc7b092)
+  for(let k=0;k<18;k++)seam(u,2.2+k*.75,.018,10.6,.019)
+  for(let j=0;j<2;j++){
+   const a=s*(7.27+j*1.03)
+   for(const [y,h] of [[2.96,5.06],[8.57,7.09],[16.66,2.43]]){
+    windowArch(p,a,y-.08,.155,.68,h+.2,bronze)
+    windowArch(p,a,y,.199,.56,h,glass)
+    for(let b of [-1,1])beam(a+b*.333,y+h*.48,.253,.082,h-.19,.145,edge)
+    band(a,y+h-.29,.292,.287,.112,7)
+    for(let k=1;k<h-.36;k+=1.19)beam(a,y+k,.25,.56,.052,.06,ink)
+   }
+  }
+  for(const y of [2.83,8.39])beam(s*7.81,y,.32,2.31,.17,.83,stone)
+  for(const a of [10.04,12.83,15.43]){
+   for(let j=0;j<3;j++){
+    const v=9.02+j*3.61
+    beam(a*s,v,.12,1.78,1.94,.17,reveal)
+    beam(a*s,v,.224,1.55,1.68,.08,j%2?glass:darkGlass)
+    beam(a*s,v,.283,.044,1.68,.06,ink)
+    surround(a*s,v-.91,1.69,1.84,.275)
+   }
+   beam(a*s,17.8,.129,1.23,1.59,.2,glass)
+   surround(a*s,17,1.28,1.64,.26)
+   windowArch(p,a*s,1.79,.148,1.65,4.97,bronze)
+   windowArch(p,a*s,1.93,.222,1.48,4.72,glass)
+   band(a*s,5.91,.383,.759,.19,9)
+   for(let k=1;k<4;k++)beam(a*s,1.9+k,.29,1.52,.06,.058,ink)
+   beam(a*s,4.19,.29,.052,4.49,.058,ink)
+   beam(a*s,1.83,.3,1.93,.16,.58,stone)
+  }
+ }
+ // Three high pointed windows above the square recess of the main arch.
+ beam(0,13.36,.94,12.57,16.21,1.88,stone)
+ brow(0,21.57,1.63,13.16,3.63)
+ pointed(0,17.62,2.47,2.92,1.94)
+ for(const s of [-1,1]){
+  const u=s*4.64
+  pointed(u,16.41,2.17,3.96,1.94)
+  beam(u,16.27,2.07,2.75,.28,.58,0xcbb494)
+  beam(u,10.52,2.02,2.42,10.55,.34,reveal)
+  windowArch(p,u,5.44,2.21,2.14,10.19,glass)
+  for(const y of [8.6,11.83]){
+   beam(u,y,2.27,2.12,.87,.18,stone)
+   seam(u,y+.48,2.37,2.13,.066)
+  }
+  for(const y of [7.33,10.45,13.39])beam(u,y,2.26,2.16,.052,.08,ink)
+  beam(u,10.43,2.247,.046,10.01,.052,ink)
+  for(const j of [-1,1])beam(u+j*1.16,10.08,2.26,.177,9.83,.28,edge)
+  band(u,14.55,2.49,1.063,.196,9)
+ }
+ // Thin mullions and a subdued geometric rosette behind the reflecting glass.
+ beam(0,10.81,2.041,6.34,11.21,.28,reveal)
+ windowArch(p,0,5.16,2.288,4.49,10.18,glass)
+ for(let i=-1;i<=1;i++)beam(i*1.12,10.01,2.335,.048,9.71,.075,ink)
+ for(let i=0;i<8;i++){
+  const y=5.84+1.23*i
+  beam(0,y,2.34,y>14?2.89:4.51,.06,.074,ink)
+ }
+ for(let i=0;i<16;i++){
+  const point=j=>[1.85*Math.sin(j*PI/8),12.97+1.85*Math.cos(j*PI/8),2.408]
+  rod(p,0x463e36,point(i),point(i+5),.018,.018,6)
+ }
+ band(0,13.14,2.77,2.227,.78,9)
+ for(const s of [-1,1]){
+  beam(s*3.23,10.87,2.43,.39,11.46,1.16,stone)
+  beam(s*3.04,10.75,2.93,.086,11.16,.18,edge)
+  const col=group(p,s*2.62,5.37,2.56)
+  column(col,0,0,7.77,.37,stone)
+  for(const h of [.23,.42,7.34,7.63])cyl(col,edge,0,h,0,.427,.427,.073,28)
+ }
+ beam(0,16.65,2.44,6.87,.61,1.13,stone)
+ seam(0,16.31,2.98,6.38,.083)
+ // Recessed glazed entry, lit soffit, and the sign on the front of the canopy.
+ // A dark reveal and warm interior strips behind double glass doors.
+ beam(0,3.32,.1,12.53,3.61,.19,0x322825)
+ for(let k=-5;k<=5;k++){
+  const u=k*1.12
+  beam(u,3.03,.198,1.083,2.47,.05,Math.abs(k)>2?0x58413a:darkGlass)
+  beam(u,4.405,.198,1.07,.394,.052,0x494445)
+  beam(u,2.018,.243,1.066,.045,.05,0x8e8172)
+  beam(u,3.11,.248,1.076,.065,.036,0x9b9385)
+ }
+ for(const s of [-1,1]){
+  beam(s*2.89,3.17,.77,.35,2.9,1.47,stone)
+  beam(s*4.68,3.3,.312,1.98,2.36,.12,bronze)
+  for(let j=-5;j<=5;j++)beam(s*4.68+j*.164,3.26,.39,.069,2.35,.075,0x917056)
+ }
+ beam(0,4.32,1.35,6.21,.61,.42,0xb69d7f)
+ plaque(p,'SCHOOL OF ARTIFICIAL INTELLIGENCE',0,4.29,1.58,2.79,.28,'#19223c','#ebdabd')
+ for(let k=-2;k<=2;k++)beam(k*1.2,3.994,1.38,.57,.028,.068,lit)
+ for(let k=-5;k<=5;k++)beam(k*1.12,3.37,.26,.058,3.34,.126,bronze)
+ for(const u of [-1.16,-.14,.14,1.16])beam(u,2.79,.36,.047,.75,.079,0xc9aa72)
+ beam(0,4.12,.26,12.61,.081,.14,bronze)
+ beam(0,4.99,2.38,12.96,.33,4.9,0xc5ad90)
+ beam(0,5.27,4.82,13.08,.38,.24,cap)
+ beam(0,5.08,5.04,7.99,.8,.68,0x685448)
+ beam(0,5.54,5.047,8.15,.14,.87,cap)
+ beam(0,4.68,5.04,8.06,.082,.79,0x2f2523)
+ for(const s of [-1,1]){
+  beam(s*3.62,3.31,4.49,.57,3.42,.65,stone)
+  beam(s*3.62,4.65,4.49,.76,.23,.83,edge)
+  mark(s*3.62,4.49,.57,.65,4.77)
+  beam(s*6.1,3.18,1.14,.46,3.49,2.24,stone)
+  mark(s*6.1,1.14,.46,2.24,5)
+ }
+ for(let i=-3;i<=3;i++)for(const d of [1.36,3.52])cyl(p,lit,i*1.65,4.806,d,.15,.15,.041,16)
+ const logo=paint(1024,328,c=>{
+  c.fillStyle='#f5f5ee';c.fillRect(0,0,1024,328);c.translate(1024,0);c.scale(-1,1)
+  c.fillStyle='#15274b';c.font='900 209px Arial';c.fillText('UMT',51,223,453)
+  c.fillRect(529,54,5,172);c.font='500 198px Arial';c.fillText('S A I',570,222,392)
+  c.font='bold 39px Arial';c.fillText('SCHOOL OF ARTIFICIAL INTELLIGENCE',59,288,908)
+ })
+ sign(p,matte(white,{map:logo,emissiveMap:logo,emissive:0x888c98}),0,5.082,5.401,2.36,.755)
+ for(const u of [-.94,.94])box(p,lit,u,5.525,5.53,.19,.045,.12)
+ // Walkable limestone stairs and the two opposing, gently sloped approaches.
+ beam(0,rise/2,landing/2,half*2,rise,landing,stone)
+ const tread=run/steps
+ for(let i=0;i<steps;i++){
+  const h=rise*(i+1)/steps,d=landing+run-(i+.5)*tread
+  beam(0,h/2,d,half*2,h,tread+.002,0xc4ae90)
+  beam(0,h-.018,d+.016,half*2+.015,.036,tread+.037,edge)
+  seam(0,h-.052,d+tread/2+.008,half*2,.019,.017)
+  for(let j=-3;j<=3;j++)seam(j*1.08,h+.002,d,.008,.003,tread)
+ }
+ for(const s of [-1,1]){
+  const slope=Math.atan2(rise,span),length=Math.hypot(span,rise),u=s*(half+span/2)
+  const deck=group(p,u,rise/2,(rampFront+rampBack)/2)
+  deck.rotation.z=-s*slope
+  box(deck,stone,0,-.12,0,length,.24,rampFront-rampBack)
+  for(const b of [rampFront,rampBack]){
+   box(deck,stone,0,.135,b-deck.position.z,length,.42,.16)
+   box(deck,edge,0,.371,b-deck.position.z,length,.058,.19)
+   mark(u,b,span,.16,rise+.4)
+  }
+  for(let i=-4;i<=4;i++)box(deck,reveal,i*length/10,.004,0,.016,.009,rampFront-rampBack)
+  for(const a of [half+.34,half+span-.64])beam(s*a,.39,2.47,.24,.89,1.89,bronze)
+  // The back of the ramps is closed, so a walker cannot step through the deck.
+  mark(u,rampBack/2,span,rampBack,rise)
+  mark(s*half,(landing+rampFront)/2,.11,landing-rampFront,rise)
+  mark(s*half,landing+run/2,.115,run,rise)
+  const handle=0x514f4a
+  for(let i=0;i<=5;i++)rod(p,handle,[s*half,.13+rise*i/5,landing+run*(1-i/5)],[s*half,.94+rise*i/5,landing+run*(1-i/5)],.027)
+  rod(p,handle,[s*half,.94,landing+run],[s*half,rise+.94,landing],.043)
+ }
+ shade(p,0,4,23,12,.063)
+}
+
 function designSchool(){
  const p=group(city,-74,0,164,PI),stone=0xe6d9c4,edge=0xfff5dd,ash=0xb7a58a,oak=0x54382e
  const relief=matte(0xfff0d9,{map:paint(512,512,c=>{
@@ -441,43 +581,69 @@ function designSchool(){
  solid(-74,146.2,19.3,4.72,22)
  solid(-74,143.37,20.1,2.11,.98)
 }
+// Cohort 2. The long side faces the Greens. Continuous corner glazing
+// flanks four paired bays, with a shallow attic and split roof plant above.
 function highRise(){
- const p=group(city,37,0,121,PI),stone=0xece2d3,brown=0x634f43
- box(p,stone,0,21,0,32,42,36);solid(37,121,32,36,42)
+ const [cx,cz,width,depth]=lots[13],p=group(city,cx,0,cz,PI)
+ const stone=0xe8dccc,brown=0x523e38,frame=0x423c3c,lip=0xb5997f
+ box(p,stone,0,21,0,width,42,depth);solid(cx,cz,width,depth,42)
  for(let k=0;k<4;k++){
-  let a=group(p,0,0,0,k*PI/2),d=k%2?16:18,w=k%2?36:32
-  for(let y=.6;y<42;y+=.86)box(a,0xcdc3b4,0,y,d+.01,w,.026,.052)
-  for(let s of [-1,1]){
-   let x=s*(w/2-2.56)
-   windowArch(a,x,1,d+.22,4.33,37.55,brown)
-   windowArch(a,x,1,d+.38,3.89,37.23,darkGlass)
-   for(let j=0;j<19;j++)box(a,steel,x,1.56+1.89*j,d+.46,3.86,.077,.09)
-   for(let u of [-.93,.93])box(a,steel,x+u,19.6,d+.46,.092,37.11,.08)
-  }
-  for(let j=0;j<4;j++){
-   let y=1.06+j*9.08
-   for(let i=-1.5;i<2;i++){
-    let x=i*3.56
-    for(let dy of [0,4.36]){
-     windowArch(a,x,y+dy,d+.24,2.76,3.76,brown)
-     windowArch(a,x,y+dy+.08,d+.33,2.38,3.48,dy?glass:darkGlass)
-     box(a,steel,x,y+dy+1.49,d+.41,.079,2.83,.12)
-     box(a,brown,x,y+dy-.07,d+.46,2.88,.21,.73)
-    }
-    for(let s of [-1,1])column(group(a,x+s*1.51,y+4.33,d+.53),0,0,2.59,.128,stone)
+  const a=group(p,0,0,0,k*PI/2),d=(k%2?width:depth)/2,w=k%2?depth:width,step=w*.126
+  for(let y=.8;y<42;y+=.92)box(a,0xc8b9a7,0,y,d+.008,w,.023,.03)
+  for(const side of [-1,1]){
+   const x=side*(w/2-2.06)
+   box(a,frame,x,19.1,d+.12,3.65,37.8,.25)
+   for(let floor=0;floor<10;floor++){
+    const y=2.07+floor*3.74
+    box(a,floor%3?darkGlass:glass,x,y,d+.265,3.43,3.48,.13)
+    for(let j=-1;j<=1;j++)box(a,frame,x+j*1.18,y+.74,d+.36,1.2,.076,.11)
+    box(a,brown,x,y+1.78,d+.26,3.88,.26,.46)
    }
-   box(a,brown,0,y+4.14,d+.48,15.68,.5,1.11)
-   box(a,brown,0,y+8.69,d+.36,15.68,.33,.84)
+   for(const u of [-1.72,-.57,.57,1.72])box(a,steel,x+u,19,d+.35,.068,37.5,.12)
+   for(const u of [-1.73,1.73])column(group(a,x+u,35.53,d+.45),0,0,2.5,.16,stone)
+   for(let j=0;j<13;j++)box(a,lip,side*(w/2-4.51),1.4+j*2.87,d+.09,.16,.163,.11)
+  }
+  for(let pair=0;pair<4;pair++){
+   const y=4.81+pair*8.26
+   for(let i=-1.5;i<2;i++){
+    const x=i*step
+    for(const dy of [0,4.23]){
+     windowArch(a,x,y+dy,d+.16,step*.85,3.84,brown)
+     windowArch(a,x,y+dy+.13,d+.23,step*.736,3.65,ivory)
+     windowArch(a,x,y+dy+.17,d+.31,step*.636,3.44,dy?darkGlass:glass)
+     for(const u of [-.109,.109])box(a,frame,x+u*step,y+dy+1.62,d+.35,.061,2.89,.083)
+     box(a,frame,x,y+dy+2.32,d+.36,step*.63,.094,.093)
+     box(a,lip,x,y+dy-.07,d+.39,step*.93,.18,.71)
+    }
+   }
+   for(let i=-2;i<=2;i++)column(group(a,i*step,y+.02,d+.46),0,0,3.83,.142,stone)
+   for(const dy of [0,4.04]){
+    box(a,brown,0,y+dy-.19,d+.4,step*4.28,.32,1.03)
+    box(a,lip,0,y+dy-.055,d+.5,step*4.33,.069,1.06)
+   }
   }
   for(let i=-5;i<=5;i++){
-   windowArch(a,i*2.58,38.86,d+.12,1.09,1.76,darkGlass)
-   box(a,lit,i*2.6,41.55,d+.24,.36,.081,.43)
+   const x=i*w/11
+   windowArch(a,x,38.55,d+.14,1.23,2.02,lip)
+   windowArch(a,x,38.66,d+.22,.95,1.84,darkGlass)
+   box(a,lit,x,41.54,d+.31,.36,.081,.43)
   }
-  for(let h of [37.77,41.81])box(a,brown,0,h,d,w+.91,.29,.98)
+  for(const y of [37.77,41.81]){
+   box(a,brown,0,y,d,w+1.26,.38,1.4)
+   box(a,lip,0,y+.19,d,w+1.33,.09,1.52)
+  }
+  box(a,darkGlass,0,2.1,d+.28,step*4.16,4.14,.42)
+  for(let i=-5;i<=5;i++)box(a,steel,i*step*.411,2.01,d+.54,.08,3.96,.125)
+  if(k<2){
+   box(a,brown,0,3.74,d+1,9.6,.33,2.35)
+   plaque(a,'SS2   •   COHORT 2',0,3.84,d+2.2,6.55,.72)
+   for(let i=-3;i<=3;i++)cyl(a,lit,i*1.22,3.55,d+1.78,.104,.104,.079)
+  }
  }
- box(p,stone,0,42.89,0,23,2,24);roofSolar(p,23,25,44)
- box(p,darkGlass,0,2.13,18.95,6.73,4.3,.26)
- plaque(p,'SST 2    •    COHORT 2',0,4.37,19.18,7.09,.67)
+ for(const side of [-1,1]){
+  box(p,stone,side*6.5,42.81,0,8,1.62,14)
+  roofSolar(group(p,side*6.5,0,0),8,14,43.68)
+ }
 }
 function diningHall(){
  // Service lane at the back. The front opens onto a narrow covered strip.
@@ -621,22 +787,87 @@ function services(){
   box(cafe,0x794332,s*14.51,.53,-.27,.631,.74,3.73)
   box(cafe,0x63392e,s*14.74,1.02,-.27,.23,.69,3.73)
  }
- let ilm=group(city,-115,0,171,PI)
- box(ilm,0xe7daca,0,4.76,0,15,9.52,12);solid(-115,171,15,12,9.52)
- for(let j=0;j<4;j++){
-  const side=group(ilm,0,0,0,j*PI/2),d=j%2?7.5:6
-  for(let k=-2;k<=2;k++)for(let f=0;f<3;f++){
-   let y=1.64+3.11*f
-   box(side,0xa69684,2.26*k,y,d+.11,1.77,1.99,.21)
-   box(side,glass,2.26*k,y,d+.24,1.53,1.83,.096)
-   box(side,steel,k*2.26,y,d+.32,.056,1.86,.09)
-  }
+ // Two-storey ILM frontage as seen from the design school courtyard.
+ const ilm=group(city,-43.3,0,155,PI),frame=0xf9ebd3,wood=0x532f20
+ solid(-43.3,155,7.7,12,6.68)
+ box(ilm,frame,0,3.35,-.47,7.7,6.7,11.06)
+ for(const x of [-3.71,3.71])box(ilm,frame,x,3.35,5.5,.28,6.7,1)
+ for(const [y,h] of [[6.55,.33],[3.81,.49]])box(ilm,frame,0,y,5.52,7.7,h,1.03)
+ box(ilm,0x2f2423,0,5.22,5.1,7.15,2.36,.16)
+ for(let i=-77;i<=77;i++){
+  box(ilm,0x6e5549,i*.046,5.22,5.23,.017,2.4,.1)
+  box(ilm,wood,i*.046,3.02,5.56,.023,1.04,.18)
  }
- box(ilm,umber,0,9.54,0,15.65,.28,12.65)
- box(ilm,0xeadcc2,0,3.32,6.78,6,.34,2.36)
- for(let s of [-1,1])column(ilm,s*2.53,7.43,3.24,.174)
- box(ilm,darkGlass,0,1.45,6.36,3,2.9,.1)
- plaque(ilm,'ILM OFFICE',0,3.43,8,5.41,.778)
+ // Cut the geometric perforations through the oversized metal letters.
+ const screen=paint(1536,512,c=>{
+  c.translate(1536,0);c.scale(-1,1);c.fillStyle='#986e5b'
+  const bar=(x,y,a,b,w)=>{
+   c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle='#986e5b';c.stroke()
+  }
+  bar(161,-12,112,535,123);bar(572,-15,507,532,107);bar(510,466,771,466,105)
+  bar(975,538,975,-8,103);bar(961,11,1198,264,102);bar(1183,265,1280,0,101);bar(1271,-6,1465,542,110)
+  c.globalCompositeOperation='destination-out'
+  for(let i=0;i<140;i++)for(let j=0;j<48;j++){
+   c.beginPath();c.arc(11*i+j%2*5,11*j,4.4,0,tau);c.fill()
+  }
+ })
+ sign(ilm,matte(0xffffff,{map:screen,emissiveMap:screen,emissive:0x958480,alphaTest:.3,side:T.DoubleSide}),0,5.22,5.7,7.12,2.36)
+ box(ilm,frame,1.04,2.19,5.69,5.05,1.51,.21)
+ const slit=matte(0xffefcc,{emissive:0xffb04b,emissiveIntensity:1.08})
+ for(let j=0;j<15;j++){
+  const x=-.1+j*.175+(j>8?.18:0)
+  box(ilm,0x9a7855,x,2.18,5.81,.098,1.15,.045)
+  box(ilm,slit,x,1.96,5.84,.048,.72,.035)
+ }
+ box(ilm,0x302a27,1.04,.85,5.58,5.05,1.28,.16)
+ for(let j=0;j<9;j++){
+  box(ilm,0xb39979,j*.478-.75,1.11,5.683,.338,.204,.025)
+  box(ilm,0x494341,j*.478-.75,1.11,5.703,.306,.172,.025)
+ }
+ const notice=paint(128,256,c=>{
+  c.translate(128,0);c.scale(-1,1)
+  c.fillStyle='#f0d6a9';c.fillRect(0,0,128,256)
+  c.fillStyle='#543b2b';c.font='bold 22px Georgia';c.fillText('ILM',62,56)
+  c.beginPath();c.arc(33,49,19,0,tau);c.fill()
+  for(let i=0;i<17;i++)c.fillRect(12,85+i*8,100-i%5*4,3)
+ })
+ sign(ilm,matte(white,{map:notice,emissiveMap:notice,emissive:0xffd69b}),-1.13,.92,5.74,.5,1.02)
+ for(let j of [-1,1]){
+  const x=-2.52+j*.49
+  box(ilm,wood,x,1.42,5.53,.975,2.29,.14)
+  for(let k=0;k<21;k++)box(ilm,k%2?0x74432b:0x663721,x, .54+k*.086,5.612,.9,.05,.024).rotation.z=-j*.21
+  box(ilm,0xc9a76c,-2.52+j*.068,1.43,5.66,.03,.63,.066)
+ }
+ for(let i=-3;i<=3;i++)box(ilm,lit,i,3.542,5.84,.085,.043,.09)
+ for(let i=0;i<3;i++)box(ilm,0x332e32,0,.05+i*.11,5.9-i*.21,7.68,.105,1.47)
+ for(const [x,y,r] of [[3.04,.48,.38],[3.22,.91,.24],[3.05,1.31,.19]]){
+  cyl(ilm,wood,x,y/2,6.82,.023,.046,y)
+  orb(ilm,0x496038,x,y,6.82,r,r*.61,r,1)
+ }
+ // Fan-laid grey setts and the narrow strip of turf before the black steps.
+ const setts=paint(1536,1536,c=>{
+  let seed=47
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  c.fillStyle='#ada69f';c.fillRect(0,0,1536,1536)
+  for(let row=-1;row<=7;row++)for(let col=-1;col<=4;col++){
+   const x=384*col+row%2*192,y=row*174
+   for(let r=268;r>=10;r-=20){
+    const step=PI/Math.floor(r*.127+.95),offset=rand()*step
+    for(let a=0;a<PI+step;a+=step){
+     const value=148+rand()*51
+     c.fillStyle='rgb('+value+','+(value-6)+','+(value-11)+')'
+     c.beginPath();c.arc(x,y,r,a-offset,a+step-offset)
+     c.arc(x,y,Math.max(0,r-20),a+step-offset,a-offset,true);c.closePath();c.fill()
+     c.strokeStyle='#756d69';c.lineWidth=1.5+rand()*1.3;c.stroke()
+    }
+   }
+  }
+  for(let i=0;i<76000;i++){
+   c.fillStyle=i%2?'#342b272e':'#ffffff28';c.fillRect(rand()*1536,rand()*1536,2,3)
+  }
+ })
+ flat(ilm,matte(0xffffff,{map:setts}),0,.038,12.1,7.67,11)
+ box(ilm,0x657545,.99,.056,7.45,5.18,.035,1.59)
  let reception=group(city,-123,0,161,PI)
  box(reception,sand,0,1.88,0,5,3.76,5);solid(-123,161,5,5,3.76)
  box(reception,darkGlass,0,1.68,2.53,4.02,1.64,.12)

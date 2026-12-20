@@ -1,4 +1,4 @@
-import {surface,stone,windowGlass} from './surfaces.js'
+import {surface,stone,windowGlass,failingLights} from './surfaces.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 export {T}
@@ -13,7 +13,7 @@ world.add(city)
 export function group(p,x=0,y=0,z=0,yaw=0){let g=new T.Group();g.position.set(x,y,z);g.rotation.y=yaw;p.add(g);return g}
 export function paint(w,h,fn){
  const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h)
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;tex.wrapS=tex.wrapT=T.RepeatWrapping;return tex
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;tex.wrapS=tex.wrapT=T.RepeatWrapping;return tex
 }
 export const matte=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.89,...options})
 const palette=new Map
@@ -28,7 +28,7 @@ export function sign(p,c,x,y,z,w,h,angle=0){let o=mesh(p,plane,c,x,y,z);o.rotati
 export function flat(p,c,x,y,z,w,d,angle=0){let o=sign(p,c,x,y,z,w,d);o.rotation.order='YXZ';o.rotation.set(-PI/2,angle,0);return o}
 export function plaque(p,txt,x,y,z,w,h,bg='#162e56',fg='#fff9e9',rot=0){
  let map=paint(768,Math.max(56,Math.round(768*h/w)),(g,W,H)=>{
- g.translate(W,0);g.scale(-1,1);g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.round(Math.min(H*.63,W*1.62/txt.length))+'px Arial';g.fillText(txt,W/2,H*.52,W*.93)})
+ g.translate(W,0);g.scale(-1,1);g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.round(Math.min(H*.63,W*1.62/(txt.match(/[ء-ي]/)?txt.length*.59:txt.length)))+'px Arial';g.fillText(txt,W/2,H*.52,W*.93)})
  return sign(p,matte(0xffffff,{map,emissiveMap:map,emissive:0x606060}),x,y,z,w,h,rot)
 }
 export function gradient(shade){return paint(128,128,g=>{let f=g.createRadialGradient(64,64,0,64,64,64);f.addColorStop(0,shade);f.addColorStop(1,'transparent');g.fillStyle=f;g.fillRect(0,0,128,128)})}
@@ -63,12 +63,17 @@ export function bake(root){
  return root
 }
 export const glowMap=gradient('#ffdfa0'),glowMat=new T.SpriteMaterial({map:glowMap,depthWrite:false,transparent:true,blending:T.AdditiveBlending}),lights=[]
-export const pools=new T.MeshBasicMaterial({map:glowMap,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0})
+// Lamp light on the ground: a hot centre under the head that falls away softly, like real street lighting.
+const poolMap=paint(256,256,g=>{let f=g.createRadialGradient(128,128,0,128,128,128);f.addColorStop(0,'rgba(255,214,150,1)');f.addColorStop(.18,'rgba(255,200,130,.72)');f.addColorStop(.45,'rgba(255,184,112,.28)');f.addColorStop(.75,'rgba(255,170,100,.08)');f.addColorStop(1,'rgba(255,160,90,0)');g.fillStyle=f;g.fillRect(0,0,256,256)})
+poolMap.wrapS=poolMap.wrapT=T.ClampToEdgeWrapping
+export const pools=new T.MeshBasicMaterial({map:poolMap,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,fog:true})
 export function halo(x,y,z,s=4){
- if(y>4.3&&y<6)flat(city,pools,x,.084,z,12,12)
+ // Pole lamps from 4.3 m up light a patch of ground that grows with their height; floodlights a wide one.
+ if(y>4.3&&y<12)flat(city,pools,x,.084,z,8+y*.9,8+y*.9)
+ else if(y>=12)flat(city,pools,x,.086,z,30,30)
  let obj=new T.Sprite(glowMat);obj.position.set(x,y,z);obj.scale.setScalar(s);world.add(obj);lights.push(obj)}
 export const lit=matte(0xfff2c5,{emissive:0xffc469}),glass=matte(0x26545c,{metalness:.12,roughness:.3,emissive:0xffbd62}),darkGlass=matte(0x163442,{metalness:.12,roughness:.25})
-windowGlass(glass,true);windowGlass(darkGlass,false)
+failingLights(lit);windowGlass(glass,true);windowGlass(darkGlass,false)
 export const sand=0xeacb9f,ivory=0xffe2b4,cream=0xffebc9,umber=0x644033,bark=0x775544,blue=0x12355b,steel=0x263643,white=0xfff9eb,green=0x2a6444
 export function pattern(kind){
  let map=paint(512,512,(g,w,h)=>{

@@ -68,7 +68,7 @@ h2{font-size:25px;letter-spacing:-.6px;margin-bottom:17px}.desc,details p,.detai
 #marker.off .diamond{border-radius:50% 6px 50% 50%;transform:rotate(45deg);width:22px;height:22px}#marker.off.left .diamond{transform:rotate(-135deg)}#marker.off .diamond i{display:none}#marker.off .dest{white-space:normal;font-size:12px;width:133px;padding:6px 8px}#marker.off .distance{font-size:12px}
 #fromGate{width:100%;background:#ffffff13;min-height:44px;border-radius:13px;font-size:14px;font-weight:650}@media(hover:hover){#fromGate:hover{background:#ffffff25}}
 #tour{position:absolute;left:calc(var(--g) + var(--safe-l));top:calc(var(--g) + 119px + var(--safe-t));font-size:13px;font-weight:600;gap:7px;padding:8px 12px;border-radius:24px;max-width:46vw}#tour i{width:16px;height:16px;color:var(--accent)}#tour[aria-pressed=true],#tour[aria-pressed=true] i{background:var(--accent);color:var(--ink)}
-@media(max-width:820px),(pointer:coarse){#tour{top:calc(68px + var(--safe-t));min-height:44px}}
+@media(max-width:820px),(pointer:coarse){#tour{left:auto;right:max(12px,var(--safe-r));top:calc(68px + var(--safe-t));min-height:44px;max-width:46vw}}
 @media(max-width:700px){#tour{left:auto;right:max(12px,var(--safe-r));top:calc(68px + var(--safe-t));max-width:46vw}}
 @media(max-height:500px){#progress,#tour{top:calc(56px + var(--safe-t))}#tour{left:auto;right:max(8px,var(--safe-r));min-height:40px}}
 #flyKeys{position:absolute;left:50%;top:17%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;text-shadow:0 1px 4px #123;background:#0e2a45cb;padding:5px;border-radius:24px;font-size:14px;font-weight:700}#flyKeys button{height:44px;width:44px;border-radius:100%;font-size:22px}

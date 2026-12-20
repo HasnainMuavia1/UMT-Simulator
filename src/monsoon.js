@@ -15,7 +15,9 @@ const roof=`
    ||abs(p.x-103.)<2.4&&abs(p.y-69.9)<2.7
    ||abs(p.x-95.)<2.4&&abs(p.y+48.)<2.9
    ||abs(p.x)<6.8&&p.y<-49.&&p.y>-53.
-   ||abs(p.x+7.)<4.7&&p.y>100.&&p.y<108.;
+   ||abs(p.x+7.)<5.1&&p.y>100.&&p.y<111.
+   ||abs(p.x+7.)>8.43&&abs(p.x+7.)<19.5&&p.y>=111.&&p.y<126.
+   ||abs(p.x+7.)<19.5&&p.y>125.6&&p.y<140.;
  }`
 export const wake=Array.from({length:12},()=>new T.Vector4(0,0,-99,0))
 // Plan position, heading and half length of whatever is wading.

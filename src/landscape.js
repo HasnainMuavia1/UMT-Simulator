@@ -1,6 +1,7 @@
 import {T,V,PI,tau,city,world,bake,group,box,mesh,orb,rod,cyl,plaque,flat,matte,paint,sign,shade,halo,lit,glass,darkGlass,sand,ivory,cream,umber,bark,blue,steel,white,green,pick,random,paving,footway,asphalt,grass} from './art.js'
+import {tornCloth} from './decay.js'
 import {sway} from './surfaces.js'
-import {roads,paths,solid,minX,roadDist,crossing,KERB} from './world.js'
+import {roads,paths,solid,minX,roadDist,crossing,KERB,greensWalk,median} from './world.js'
 const yellow=0xfbbc39,dirt=0x885337
 export const tube=matte(0x75daff,{emissive:0x364bff}),bluefloor=new T.MeshBasicMaterial({color:0x234bff,transparent:true,opacity:.35,depthWrite:false})
 function strip([x,z,a,b,w],c,h){
@@ -40,7 +41,8 @@ function drive(line,i){
    }
   }
  }
- if(w<7)return
+ // Palm Drive has the median instead of a centre line.
+ if(w<7||i===0)return
  for(let z=2-l/2;z<l/2-1;z+=5){const p=at(0,z);if(!roads.some((r,j)=>j!==i&&roadDist(p.x,p.z,r)<1.5))flat(g,0xd8d4c6,0,.0525,z,.12,2.4)}
 }
 // Garden paths get a low concrete edge, open wherever another path or road joins.
@@ -174,11 +176,25 @@ function flag(x,z,n){
  if(n===6){rect('#ef3424');star(62,53,25)}
  if(n===7){disc('#cf1536',144,96,53)}
  })
- let geo=new T.PlaneGeometry(2.16,1.34,12,3);geo.translate(1.08,0,0)
- let f=mesh(world,geo,matte(white,{map:tex,side:T.DoubleSide}),x,6.69,z);flags.push(f)
+ let geo=new T.PlaneGeometry(2.16,1.34,24,12);geo.translate(1.08,0,0)
+ let f=mesh(world,geo,matte(white,{map:tex,alphaTest:.48,side:T.DoubleSide}),x,6.69,z)
+ flags.push({f,tex,torn:tornCloth(tex,Math.abs(x*113)|0)})
  solid(x,z,.43,.43)
 }
-export function wave(t){for(let f of flags){let a=f.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i);a.setZ(i,.17*x*Math.sin(4*x-t*3+f.position.x+.7*a.getY(i)));a.setY(i,(1.5-Math.floor(i/13))*1.34/3-.076*x+.05*x*Math.sin(x*2+t*2))}a.needsUpdate=true}}
+export function wave(t){
+ const ruined=world.userData.outbreak
+ for(const {f,tex,torn} of flags){
+  const a=f.geometry.attributes.position,uv=f.geometry.attributes.uv
+  f.material.map=ruined?torn:tex
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=(uv.getY(i)-.5)*1.34,phase=x*4-t*(ruined?4.9:3)+f.position.x
+   const ripple=ruined?.08*x*Math.sin(phase*2.2+y*11):0
+   a.setZ(i,.17*x*Math.sin(phase+.7*y)+ripple)
+   a.setY(i,y-(ruined?.29:.076)*x+.05*x*Math.sin(x*2+t*2)+ripple*.52)
+  }
+  a.needsUpdate=true;f.geometry.computeVertexNormals()
+ }
+}
 function sports(){
  flat(city,0xc8b079,-1,.012,26,20.5,3.1)
  for(let s of [-1,1]){
@@ -203,7 +219,7 @@ function sports(){
  }
 }
 function shuttle(){
- const p=group(city,63,.05,75.38,PI/2),c=0x1266ac
+ const p=group(city,63,.05,74.2,PI/2),c=0x1266ac
  box(p,c,0,.63,0,1.78,.62,4.94)
  box(p,steel,0,.32,0,1.67,.16,4.9)
  box(p,white,0,2.48,0,1.99,.15,5.18)
@@ -225,7 +241,7 @@ function shuttle(){
  box(p,c,0,2.271,2.41,1.75,.293,.046)
  plaque(p,'UMT',0,2.294,2.454,1,.243)
  shade(p,0,0,3.7,7.6)
- solid(63,75.38,5.02,1.91,2.54)
+ solid(63,74.2,5.02,1.91,2.54)
 }
 function solar(){
  for(let x of [25.93,30.07])flat(city,paving,x,.049,17,3.79,116)
@@ -286,12 +302,23 @@ function table(x,z){
  for(let s of [-1,1])box(p,steel,s*.19,.25,0,.06,.5,.42)}
  solid(x,z,2.4,2.4,1.1)
 }
-// Footpath and yellow-black curb around the lawn, on the seam the grass meets the walks.
+// Yellow-black curb around the lawn, on the seam the grass meets the walks.
+// Along the C Solar and arcade walks a strip of shrubs sits behind the curb,
+// with thin stakes and wires on the grass side. South Drive keeps its paved
+// strip. Palm Drive has the raised footpath (palmWalk) in place of the curb.
+let seed=2026
+const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+// Boundary posts about waist high, with three taut wires that read from the road.
+const stake=(x,z)=>rod(city,0x5f4c36,[x,0,z],[x+(rand()-.5)*.05,1.08+rand()*.12,z+(rand()-.5)*.05],.03,.022,6)
+const wire=(ax,az,bx,bz)=>{for(const y of [.36,.7,1.02])rod(city,0x5d6366,[ax,y,az],[bx,y,bz],.009,.009,4)}
 function greenRim(){
  const edge=z=>-98+(74-z)*.212
  const south=-39.55,north=72.2,east=24
  const amber=0xf2b434,ink=0x23231f
- for(let [x,z,x2,z2,pave] of [[edge(south),south,east,south,false],[east,south,east,north,false],[east,north,edge(north),north,false],[edge(north),north,edge(south),south,true]]){
+ // Openings where the arcade path and the C Solar crossing meet the lawn.
+ const gaps=[[-4.2,south,4.2,south],[east,2.5,east,9.5]]
+ const benches=[-15,13,41,69].map(z=>[23.5,z])
+ for(let [x,z,x2,z2,kind] of [[edge(south),south,east,south,'walk'],[east,south,east,north,'walk'],[edge(north),north,edge(south),south,'pave']]){
   const dx=x2-x,dz=z2-z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),n=Math.max(1,Math.round(len))
   let ox=-dz/len,oz=dx/len,mx=(x+x2)/2,mz=(z+z2)/2
   if((mx+ox+36)*ox+(mz+oz-16)*oz<0){ox=-ox;oz=-oz}
@@ -299,15 +326,127 @@ function greenRim(){
    const t=(i+.5)/n
    box(city,i%2?ink:amber,x+dx*t,.15,z+dz*t,.48,.28,len/n+.04).rotation.y=yaw
   }
-  if(pave)flat(group(city,mx+ox*.95,0,mz+oz*.95,yaw),paving,0,.034,0,1.6,len+.6)
+  if(kind==='pave'){flat(group(city,mx+ox*.95,0,mz+oz*.95,yaw),paving,0,.034,0,1.6,len+.6);continue}
+  // ox, oz point away from the lawn, so the bed and wire are inset against them.
+  const at=(t,inset)=>[x+dx*t-ox*inset,z+dz*t-oz*inset]
+  const open=(px,pz)=>gaps.some(([a,b,c,d])=>Math.abs(px-(a+c)/2)<=Math.abs(c-a)/2+.01&&Math.abs(pz-(b+d)/2)<=Math.abs(d-b)/2+.01)
+  // Shrub bed, one cluster per metre, kept clear of the benches on the Solar Walk side.
+  for(let i=0;i<n;i++){
+   const t=(i+.5)/n,[px,pz]=at(t,.95)
+   if(open(...at(t,0)))continue
+   flat(city,dirt,px,.02,pz,1.15,len/n+.02,yaw)
+   if(benches.some(([bx,bz])=>Math.hypot(px-bx,pz-bz)<1.6))continue
+   // Leafy, uneven shrubs like the hedges, with the odd thin sapling between them.
+   const r=.62+rand()*.42
+   cluster(city,px+(rand()-.5)*.45,r*.55,pz+(rand()-.5)*.45,r,3)
+   if(rand()<.12)rod(city,0x6d5a43,[px,0,pz],[px+(rand()-.5)*.3,1.1+rand()*.6,pz+(rand()-.5)*.3],.02,.012,4)
+  }
+  // Stakes every 2.4 m and three thin wires between them, broken at the openings.
+  // The line stops at the inner corner, so the wires on adjoining sides meet.
+  const t0=1.58/len,t1=1-t0,stakes=Math.max(1,Math.round(len*(t1-t0)/2.4))
+  let run=null
+  for(let k=0;k<=stakes;k++){
+   const t=t0+(t1-t0)*k/stakes,[px,pz]=at(t,1.58),skip=open(...at(t,0))
+   if(!skip)stake(px,pz)
+   if(run!==null&&(skip||k===stakes)){
+    const [ax,az]=at(run,1.58),[bx,bz]=skip?at(t0+(t1-t0)*(k-1)/stakes,1.58):[px,pz]
+    if(Math.hypot(bx-ax,bz-az)>.5)wire(ax,az,bx,bz)
+    run=null
+   }
+   if(!skip&&run===null)run=t
+  }
  }
+}
+// Broad raised footpath between the Greens and Palm Drive. Plain grey concrete,
+// a thick kerb painted in short yellow and black blocks that wrap over its top,
+// stepped ramps at the ends and the mosque crossing, and stakes and wire along
+// the grass edge, joining the wire of the C Solar side at the corner.
+function palmWalk(){
+ const g=greensWalk,w=g.z1-g.z0,zc=(g.z0+g.z1)/2,slab=0xa8a59d
+ const cuts=[g.x0,...g.gaps.flatMap(([c,h])=>[c-h,c+h]),g.x1]
+ for(let j=0;j<cuts.length;j+=2){
+  const a=cuts[j],b=cuts[j+1],L=b-a,mid=(a+b)/2
+  for(let k=0;k<6;k++){
+   const h=g.rise*(k+1)/6
+   box(city,slab,mid,h/2,zc-.15,L-2*g.ramp*k/5,h,w-.3)
+  }
+  const n=Math.round(L/.55)
+  for(let i=0;i<n;i++){
+   const x=a+(i+.5)*L/n,h=g.rise*Math.min(1,(x-a)/g.ramp,(b-x)/g.ramp)
+   if(h<.03)continue
+   box(city,i%2?0x262725:0xe6ad35,x,h/2+.008,g.z1-.15,L/n+.004,h+.016,.3)
+   box(city,concrete,x,h/2+.004,g.z0+.05,L/n+.004,h+.008,.1)
+   if(i%4===0&&h>=g.rise)box(city,0x8b8880,x,g.rise+.001,zc-.15,.02,.004,w-.5).castShadow=false
+  }
+ }
+ // Wire on the grass edge, from the corner of the C Solar wire to the west end.
+ const z=g.z0-.16,ends=[[g.x0+1,-9.8],[-4.2,24-1.58]]
+ for(const [a,b] of ends){
+  const n=Math.max(1,Math.round((b-a)/2.4))
+  for(let k=0;k<=n;k++)stake(a+(b-a)*k/n,z)
+  wire(a,z,b,z)
+ }
+ // The C Solar wire turns the corner at the lawn's inset line to meet this one.
+ wire(24-1.58,72.2-1.58,24-1.58,z)
+ // Grass strip behind the wire: shade trees, round clipped shrubs and blue bins.
+ for(let x=-90;x<20;x+=8.6){
+  if(Math.abs(x+7)<5)continue
+  tree(x,69.4,7.4+rand()*2.2)
+  const u=x+4.3
+  if(Math.abs(u+7)>4&&u<21)for(let k=0;k<3;k++)orb(city,pick(foliage),u+(rand()-.5)*.5,.45+k*.34,70.3,.75-k*.17,.42,.75-k*.17,1)
+ }
+ for(const x of [-87,-60,-36,-16,3,20]){
+  const p=group(city,x,0,71.75)
+  cyl(p,0x1d56a8,0,.47,0,.27,.24,.94,14)
+  box(p,0x17478d,0,.96,0,.6,.06,.6)
+  solid(x,71.75,.6,.6,1)
+ }
+}
+// Hedge median down the middle of Palm Drive: brick edging, soil, a clipped
+// hedge, palms and the dark blue double-arm lights, with a direction board
+// at the end facing the mosque crossing.
+function palmMedian(){
+ const {z,half,segments}=median,brick=0x9b4b37
+ for(const [a,b] of segments){
+  const L=b-a,mid=(a+b)/2
+  for(const s of [-1,1]){
+   box(city,brick,mid,.09,z+s*(half-.06),L,.18,.12)
+   box(city,brick,a+(b>a?.06:0)+(s<0?0:L-.12),.09,z,.12,.18,half*2)
+  }
+  flat(city,dirt,mid,.17,z,L-.2,half*2-.2)
+  // A dense clipped hedge about a metre high, leafy all along its top and sides.
+  box(city,0x3a5f2a,mid,.55,z,L-.5,.76,half*2-.36)
+  for(let x=a+.55;x<b-.5;x+=.7)for(const s of [-1,0,1])cluster(city,x+(rand()-.5)*.3,s?.62:.95,z+s*.42,.78,2)
+  shade(city,mid,z,L,half*2+.8)
+  solid(mid,z,L,half*2,1.2)
+  // Tall date palms, taller than the lights' arms.
+  for(let x=a+3;x<b-2;x+=7.84)palm(x,z,9.6+random()*2.2)
+  for(let x=a+8;x<b-3;x+=17.4){
+   const pole=0x1f2b4f
+   cyl(city,pole,x,4.6,z,.07,.12,9.2)
+   for(const s of [-1,1]){
+    rod(city,pole,[x,8.9,z],[x,10.4,z+s*2.3],.06,.045)
+    box(city,pole,x,10.42,z+s*2.62,.36,.12,.82)
+    box(city,lit,x,10.35,z+s*2.66,.28,.04,.66)
+    halo(x,10.3,z+s*2.7,3.5)
+   }
+   solid(x,z,.3,.3,10)
+  }
+ }
+ // Direction board at the east end of the median, by the mosque crossing.
+ const sx=-10.6-.5,board=group(city,sx,0,z,-PI/2)
+ for(const s of [-1,1])box(board,0x30363a,s*.62,1.6,0,.07,3.2,.07)
+ const rows=['SOUTH GATE','STD BUILDING','MOSQUE','ADMIN BUILDING','MAIN BUILDING','LIBRARY','SEN BUILDING','SST-2']
+ box(board,0x1b3f78,0,2.1,0,1.3,2.25,.05)
+ for(const [i,t] of rows.entries())for(const a of [0,PI])
+  plaque(board,t,0,3.07-i*.27,.03*Math.cos(a),1.18,.22,'#1d4a8c','#fff',a)
 }
 export function landscape(){
  flat(city,grass,0,0,0,820,820)
  // Main lawn, entrance court and sheltered walkway.
  for(let [x,z,w,d] of [[0,-66,83,53],[0,-45,148,10],[73,-85,8,48],[37,-20,17,60],[37,36,17,61],[65,50,42,49],[38,162,36,34],[-74,140,55,9],[-7,98,39,10],[83,-28,6,25]])flat(city,paving,x,.011,z,w,d)
  paths.forEach((r,i)=>{strip(r,paving,.015+i*.00031);edging(r,i)});roads.forEach(drive)
- greenRim();sports();solar();shuttle()
+ greenRim();palmWalk();palmMedian();sports();solar();shuttle()
  // Covered parking beyond UMT Road.
  for(let i=0;i<3;i++){
   const z=6+i*21,x=122+.11*z
@@ -352,25 +491,68 @@ export function landscape(){
    hedge(entrance?-102.4:-74+s*21.4,z,1.12,6.22)
   }
  }
- // Yellow-and-black kerbs, low shrubs and angled road lights.
- for(let x=-98;x<91;x+=7.84){
-  if(x>-88&&[-74,-36,-7,16,28,37,58,80].every(a=>Math.abs(a-x)>4.1)){
-   palm(x,76.67,6.8+random()*1.4);hedge(x>65&&x<68?x+1.65:x,76.6,x>65&&x<68?4.24:7.54,1.44)
-   tree(x,92,6.73+random()*1.78)
+ // Pale concrete forecourt with space for the steps and ramp entrances.
+ flat(city,paving,79,.049,94.47,32.46,14.1)
+ for(const side of [-1,1]){
+  for(let k=0;k<13;k++){
+   const u=79+side*(4.83+.65*k)
+   cluster(city,u,.322,96.48,.79,5)
+   orb(city,k%2?0x445929:0x34512b,u,.265,96.49,.48,.238,.39,1)
+  }
+  for(let k=0;k<8;k++)box(city,k%2?0x2a292c:0xedaf26,79+side*(5.08+k*.73),.142,95.96,.73,.21,.23)
+  for(let k=0;k<3;k++)orb(city,0x4a743e,79+side*4.52,.64+k*.34,96.23,.54-k*.112,.32,.54-k*.112,1)
+ }
+ // A low, asymmetric canopy extends from the right of the masjid approach.
+ // Keep the passage, stair edges and hanging plaque clear at walking height.
+ const branch=(a,b,r,t)=>rod(city,0x574334,a,b,r,t,7)
+ const spray=(x,y,z,size,i)=>{
+  const o=mesh(city,leafSheet,leafPaint[i%3],x,y,z)
+  o.rotation.set(.45+.56*Math.sin(i*3.8),i*2.37,.46*Math.sin(i*7.2),'YXZ')
+  o.scale.set(size,size*.71,1)
+ }
+ const elbow=[-3.31,4.32,97.35]
+ branch([-2.94,.045,97.6],elbow,.187,.119)
+ branch(elbow,[-5.56,5.66,97.91],.139,.075)
+ branch([-5.56,5.66,97.91],[-9.14,6.62,97.41],.082,.019)
+ for(let j=0;j<13;j++){
+  const t=j/13,a=[-3.31-5.79*t,4.32+2.28*t+.49*Math.sin(t*PI),97.35+.4*Math.sin(t*PI)]
+  const b=[a[0]-.44-.37*Math.sin(j),a[1]+.32+.45*Math.sin(j*4),a[2]+(j%2?-1:1)*(1+.77*Math.cos(j))]
+  branch(a,b,.051,.017)
+  for(let k=0;k<4;k++){
+   const tip=[b[0]+.87*Math.cos(k*2.41+j),b[1]-.38*Math.sin(k*1.7+j),b[2]+.76*Math.sin(k*2.41+j)]
+   branch(b,tip,.018,.007)
+   spray(...tip,1.28,j*4+k)
+   spray((tip[0]+b[0])/2,b[1]-.12,(tip[2]+b[2])/2,1.33,j*4+k+8)
+   spray(...tip,1.09,j*4+k+19)
+   if(k<2)spray((b[0]+a[0])/2,a[1]+.15,(b[2]+a[2])/2,1.45,j*3+k)
   }
  }
- for(let x=-96;x<97;x+=17.43){
-  let p=group(city,x>76?x+5.28:x,0,77.54)
-  let post=p.position.x
+ for(const s of [-1,1]){
+  const x=-7+s*3.94
+  branch([x,.04,98.31],[x,1.69,98.31],.061,.026)
+  for(let k=0;k<3;k++){
+   const y=.64+.455*k,r=.61-.081*k
+   orb(city,0x375526,x,y,98.31,r,.263,r,1)
+   for(let j=0;j<12;j++)spray(x+r*.73*Math.cos(j*2.4),y+.125*Math.sin(j),98.31+r*.73*Math.sin(j*2.4),.665,j)
+  }
+ }
+ // Trees along the north side of Palm Drive. The palms and lights stand in the median.
+ for(let x=-98;x<91;x+=7.84){
+  if(x>-88&&[-74,-36,-7,16,28,37,58,80].every(a=>Math.abs(a-x)>4.1)){
+   if(x>65&&x<70)tree(68.34,94.21,9.48)
+   else if(x<65)tree(Math.abs(x+7)<7?-7+8*Math.sign(x+7):x,92,6.73+random()*1.78)
+  }
+ }
+ for(let x of [-7,28,79,-74])for(let i=-3;i<=3;i++)flat(city,0xdad9c9,x+i*.59,.066,82,.29,x>57?6.32:12.6)
+ // Single-arm lights on the gate stretch, where Palm Drive has no median.
+ for(let x=64;x<95;x+=15){
+  const p=group(city,x,0,77.3)
   cyl(p,steel,0,3.25,0,.055,.108,6.5)
   rod(p,steel,[0,6.3,0],[0,8.33,2.04],.073,.049)
   box(p,steel,0,8.37,2.3,.39,.147,.92)
-  box(p,lit,0,8.28,2.37,.32,.051,.73);halo(post,8.28,79.95,3.5)
-  solid(post,77.54,.21,.21,6.4)
-  box(city,0x434443,x,.045,84.86,.5,.012,.34)
-  for(let k=-4;k<=4;k++)box(city,0x151c1b,x+k*.048,.052,84.86,.026,.006,.29)
+  box(p,lit,0,8.28,2.37,.32,.051,.73);halo(x,8.28,79.7,3.5)
+  solid(x,77.3,.21,.21,6.4)
  }
- for(let x of [-7,28,79,-74])for(let i=-3;i<=3;i++)flat(city,0xdad9c9,x+i*.59,.066,82,.29,6.32)
  for(let i=0;i<17;i++){
   let z=-43+i*7,x=minX(z)+6.2
   if(z<60)tree(x,z,7+random()*3.6);hedge(x+1.03,z,1,6.7)
@@ -384,16 +566,16 @@ export function landscape(){
   hedge(23,z,1.2,4.3)
  }
  for(let x of [-69,-62,-46,-38]){palm(x,-46,5.6);tree(x,-53,7.43)}
- for(let x of [-82,-51,-28,8])bench(x,72.74)
+ for(let x of [-82,-51,-28,8])bench(x,71.2)
  for(let x of [-59,52,-84.2]){
-  let s=group(city,x,0,77.74,PI/2)
+  let s=group(city,x,0,74.75,PI/2)
   box(s,steel,0,1.29,0,.061,2.58,.065)
   box(s,steel,0,2.35,0,1.02,1.19,.085)
   for(let a of [0,PI]){
    plaque(s,'SPEED LIMIT',0,2.11,.06*Math.cos(a),.94,.44,'#f6c444','#161919',a)
    plaque(s,'15',0,2.64,.06*Math.cos(a),.94,.54,'#f6c444','#171813',a)
   }
-  solid(x,77.74,.2,.2,2.95)
+  solid(x,74.75,.2,.2,2.95)
  }
  for(let [x,z] of [[-20,-41],[21,-41],[33,15],[33,53],[-65,74],[55,88],[-91,125],[84,-12],[72,-62]]){
   cyl(city,0x205747,x,.48,z,.335,.28,.9,12)

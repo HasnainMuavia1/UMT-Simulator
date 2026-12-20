@@ -1,6 +1,6 @@
 import {T,V,world,city,PI,group,box,orb,cyl,rod,matte,mesh,shade,pick,random,steel,cream,blue,white,lit,glass,darkGlass,bake,plaque} from './art.js'
 import {state,lacquer} from './surfaces.js'
-import {free,solid,footing,flooding} from './world.js'
+import {blocks,free,solid,footing,flooding,masjidFloor} from './world.js'
 const skin=0xc67d4e,hair=0x231e24,navy=0x182843,honey=0xb56e27,tyre=0x161b21,chrome=0xadc3c6,seat=0x43322d
 export function cyclist(){
  const root=group(world),body=group(root),wheels=[],pedals=[]
@@ -106,15 +106,27 @@ function jacket(p,hero,scarf,shirt,pants,sk,helmet=false){
  }
 }
 function walker(parent,hero=false){
- let root=group(parent),b=group(root,0,.904,0),legs=[],arms=[]
+ let root=group(parent),b=group(root,0,.904,0),legs=[],arms=[],shoes=[],feet=[]
  let scarf=!hero&&random()<.43,shirt=hero?honey:pick([0xc74333,0x265687,0x20655e,0xeab77d,0xad6686,0xe1e2ef,0x375567,0x6e4c8c,0x71b4ba,0x213957,0xf6f2e2])
  let pants=hero?navy:pick([0x19304a,0x44414c,0x754f46,0x364b5a,0x242030]),sk=hero?skin:pick([0x985430,0xc98554,0xba7041,0xd79967])
  jacket(b,hero,scarf,shirt,pants,sk);bake(b)
  for(let s of [-1,1]){
   let leg=group(root,s*.106,.914,0)
   cyl(leg,pants,0,-.235,0,.101,.088,.473,8);cyl(leg,pants,0,-.638,0,.089,.062,.411,8)
-  box(leg,white,0,-.838,-.049,.139,.124,.269)
+  if(!hero)box(leg,white,0,-.838,-.049,.139,.124,.269)
   legs.push(bake(leg))
+  if(hero){
+   const shoe=group(leg),foot=group(leg)
+   box(shoe,white,0,-.83,-.038,.138,.107,.216)
+   orb(shoe,white,0,-.851,-.133,.071,.047,.085)
+   box(shoe,0xc4c7c7,0,-.885,-.063,.144,.029,.284)
+   for(let j=0;j<3;j++)box(shoe,0xc3c9ce,0,-.777,-.03-j*.032,.08,.008,.012)
+   shoes.push(bake(shoe))
+   orb(foot,sk,0,-.846,.01,.058,.057,.076)
+   orb(foot,sk,0,-.864,-.065,.062,.037,.105)
+   for(let j=0;j<5;j++)orb(foot,sk,s*(j-2)*.023,-.881,-.174+j*.008,.016-j*.001,.016,.024)
+   feet.push(bake(foot));foot.visible=false
+  }
   let arm=group(root,s*.224,1.406,0)
   rod(arm,shirt,[0,0,0],[s*.063,-.31,.031],.088,.074)
   rod(arm,hero||scarf?shirt:sk,[s*.063,-.31,.031],[s*.075,-.531,-.063],.069,.055)
@@ -123,7 +135,12 @@ function walker(parent,hero=false){
  }
  let shadow=group(root);shade(shadow,0,0,1.28,1.17,.045)
  if(!hero)root.scale.setScalar(.9+random()*.142)
- return {root,animate:(t,strength=1)=>{b.position.y=.904+.041*strength*Math.abs(Math.sin(t*3.7))
+ return {root,shoes,feet,barefoot(inside){
+  for(const part of shoes)part.visible=!inside
+  for(const part of feet)part.visible=inside
+ },animate:(t,strength=1)=>{
+  if(hero)for(const arm of arms)arm.visible=!state.outbreak.value
+  b.position.y=.904+.041*strength*Math.abs(Math.sin(t*3.7))
   legs.forEach((g,i)=>{g.rotation.x=(i?1:-1)*.5*strength*Math.sin(t*3.7);arms[i].rotation.x=-g.rotation.x*.86})}}
 }
 // Modern saloon: body and glasshouse are lofted through cross-sections, so panels curve in both directions.
@@ -215,9 +232,9 @@ function auto(parent,c,hero=false){
  return {root,animate:t=>wheels.forEach(w=>w.rotation.x=-t/.35)}
 }
 // Gate staff in the dark OSSV uniform: shirt, trousers, belt and peaked cap.
-function guard(x,z,yaw){
- const root=group(world,x,.02,z,yaw),p=group(root)
- const shirt=0x34383d,trousers=0x16181c,cap=0x121418,sk=0xc67d4e
+function gateGuard(x,z,yaw,entrance=false){
+ const root=group(world,x,entrance?masjidFloor:.02,z,yaw),p=group(root)
+ const shirt=entrance?0x243450:0x34383d,trousers=0x16181c,cap=entrance?0xbd202f:0x121418,sk=0xc67d4e
  for(let s of [-1,1]){
   cyl(p,trousers,s*.1,.46,0,.1,.086,.88,8)
   box(p,0x0e0f12,s*.1,.07,.05,.15,.09,.28)
@@ -232,9 +249,17 @@ function guard(x,z,yaw){
  orb(p,sk,0,1.58,-.01,.12,.145,.12)
  orb(p,0x1c1816,0,1.7,-.01,.132,.07,.13)
  cyl(p,cap,0,1.76,0,.148,.155,.07,10)
- box(p,cap,0,1.73,-.13,.2,.022,.09)
+ if(entrance){
+  orb(p,cap,.034,1.796,0,.162,.06,.148)
+  box(p,0xd0b365,0,1.761,-.148,.036,.044,.009)
+  box(p,white,-.045,1.173,-.161,.072,.102,.011)
+  for(const side of [-1,1])rod(p,0x121622,[side*.096,1.427,-.12],[-.045,1.21,-.162],.008)
+ }else box(p,cap,0,1.73,-.13,.2,.022,.09)
  shade(p,0,0,1.15,1.05,.04)
- bake(p);solid(x,z,.42,.42,1.7)
+ const height=1.7+root.position.y
+ bake(p);solid(x,z,.42,.42,height)
+ const barrier=blocks[blocks.length-1]
+ return visible=>{root.visible=visible;barrier.h=visible?height:0}
 }
 export function actors(){
  const rides=[walker(world,true),cyclist(),auto(world,0x1d4f94,true)]
@@ -279,12 +304,14 @@ export function actors(){
   rod(o,steel,[.23,1.23,-.14],[0,2.32,0],.014)
   umbrellas.push(bake(o))
  }
+ const guards=[],guard=(x,z,a)=>guards.push(gateGuard(x,z,a))
+ guards.push(gateGuard(-8.38,104.84,-.48,true),gateGuard(-5.51,105.17,.64,true))
  // Outside each gate, facing the road. Main, Girls, Boys, South.
  for(let [x,z] of [[109.6,77.2],[111.4,85.7]])guard(x,z,-PI/2)
  for(let [x,z] of [[108.4,65.6],[108.4,74.2]])guard(x,z,-PI/2)
  for(let [x,z] of [[98.6,-52.4],[98.6,-43.6]])guard(x,z,-PI/2)
  for(let [x,z] of [[-133.2,143.2],[-133.2,158.8]])guard(x,z,PI/2)
- return {rides,umbrellas,blocked(x,z,r,ox,oz){
+ return {rides,umbrellas,people,staff(visible){for(const show of guards)show(visible)},blocked(x,z,r,ox,oz){
   for(const {root} of people){
    if(!root.visible)continue
    const p=root.position,d=(x-p.x)**2+(z-p.z)**2

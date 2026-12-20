@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test.mjs && node controls.test.mjs"
+    "test": "node test.mjs && node controls.test.mjs && node survival.test.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

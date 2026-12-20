@@ -1,4 +1,3 @@
-import {refs} from './references.js'
 import {roads,paths,lots,places,minX} from './world.js'
 export const $=id=>document.getElementById(id)
 const pathsSVG={
@@ -28,8 +27,8 @@ export function meter(speed,max){
 }
 let wait
 export function notify(s){clearTimeout(wait);$('notification').textContent=s;$('notification').classList.add('show');wait=setTimeout(()=>$('notification').classList.remove('show'),2600)}
-for(let [title,url] of refs){let a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blank';a.rel='noopener noreferrer';document.querySelector('.refs').appendChild(a)}
-export function mapDraw(big,player,target,found,focus,points){
+
+export function mapDraw(big,player,target,found,focus,points,enemies){
  let can=$(big?'plan':'radar'),ctx=can.getContext('2d'),s=big?2.27:2.56,cx=big?400:189,cy=big?412:189
  let xx=x=>cx-s*(x-(big?-16:player.x)),zz=z=>cy+s*(z-(big?31:player.z))
  function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
@@ -60,6 +59,10 @@ export function mapDraw(big,player,target,found,focus,points){
   if(selected)circle(x,z,r+5,'#ffd052')
   circle(x,z,r+1,'#fff');circle(x,z,r,selected?'#ffd052':found.has(place.i)?'#167b71':'#1d3f5c')
   ctx.textAlign='center';ctx.font='bold 16px Arial';ctx.fillStyle=selected?'#122033':'white';ctx.fillText(big?place.i+1:'•',x,z+5)
+ }
+ for(const e of enemies||[]){
+  const u=xx(e.x),v=zz(e.z)
+  circle(u,v,big?8:10,'#420e16');circle(u,v,big?6:8,e.brute?'#f87d12':'#ff2826')
  }
  let a=xx(player.x),b=zz(player.z)
  ctx.save();ctx.translate(a,b);ctx.rotate(player.yaw);let ratio=big?.72:1

@@ -1,3 +1,4 @@
+import {masjidFloor} from './world.js'
 import {state} from './surfaces.js'
 import {monsoon,wake,rider} from './monsoon.js'
 import {T,V,world,PI,group,box,mesh,matte,lit,glass,glowMat,pools,lights,grass,paving,footway,asphalt,random} from './art.js'
@@ -53,10 +54,12 @@ export function atmosphere(renderer,camera){
  const bolt=new T.HemisphereLight(0xbdcdff,0xa2b2ba,0);world.add(bolt)
  const showers=renderer.software?null:monsoon(renderer,camera)
  let headlights=new T.SpotLight(0xffebb0,132,24,.67,.65,1.45);world.add(headlights,headlights.target)
- const washes=[[-5,4,-45],[5,4,-45],[-7,5,96],[-74,6,136],[79,5,96]].map(v=>{
+ const washes=[[-5,4,-45],[5,4,-45],[-7,4.31,101.6],[-74,6,136],[79,3.78,96.2],[-43.8,2.68,147.7]].map(v=>{
   const light=new T.PointLight(0xffc787,0,19,1.65)
   light.position.set(...v);world.add(light);return light
  })
+ const hall=new T.PointLight(0xffefd4,48,22,1.6)
+ hall.position.set(-7,4.2+masjidFloor,133);world.add(hall)
  let birds=[]
  for(let i=0;i<10;i++){
   let p=group(world),w=[]
@@ -137,7 +140,8 @@ export function atmosphere(renderer,camera){
     vec3 body=mix(shoal,mix(canal,basin,smoothstep(.2,.72,depth)),smoothstep(.05,.55,depth));
     body=mix(body,body*vec3(1.12,.98,.78),silt*.22);
     body*=.92+.08*h+clamp(dot(slope,vec2(.5,.8))*.9,-.2,.34);
-    body=mix(body,body*vec3(.55,.72,.88),night*.7);
+    // The water's own colour is unlit, so at night it must fall with the light or it glows.
+    body*=mix(vec3(1.),vec3(.12,.15,.21),night);
     body=mix(body,body*vec3(1.12,.7,.42),dusk*.4);
     vec4 rc=reflectMatrix*vec4(vW+vec3(slope.x,0.,-slope.y)*.9,1.);
     vec2 ruv=rc.xy/max(.01,rc.w)*.5+.5;
@@ -163,7 +167,7 @@ export function atmosphere(renderer,camera){
  function set(clock,weather){
   dark=clock===2;wet=weather===2;const evening=clock===1,overcast=weather>0
   state.night.value=+dark;state.grey.value=+overcast;state.dusk.value=+evening;state.rain.value=+wet;state.flood.value=+(wet&&!renderer.software);state.wind.value=[.3,.59,1.24,.12][weather]
-  let [top,bottom,cloud,hemi,earth,ambient,direct,sunTint]=dark?[0x070d1c,0x2b3550,0x3c4358,0x9aabcf,0x8b8496,.74,.6,0xc7d2ea]:evening?[0x5c82a8,0xf7bd8a,0xffc793,0xc6c2d2,0xe0ab86,1.3,3.3,0xffa860]:[0x2f74b5,0xd3dcdb,0xfffaf2,0xb4d2f0,0xd8b48c,1.12,3.75,0xffe3bd]
+  let [top,bottom,cloud,hemi,earth,ambient,direct,sunTint]=dark?[0x050b1a,0x26304a,0x363d52,0x8ea3cf,0x6f6a80,.58,.55,0xb4c6ee]:evening?[0x5c82a8,0xf7bd8a,0xffc793,0xc6c2d2,0xe0ab86,1.3,3.3,0xffa860]:[0x2f74b5,0xd3dcdb,0xfffaf2,0xb4d2f0,0xd8b48c,1.12,3.75,0xffe3bd]
   if(overcast&&!dark){top=[0,0x799db8,0x526e89,0xa0b7bf][weather];bottom=wet?0x9ca7aa:0xdce6e9;cloud=wet?0x8b969c:0xebeff3;ambient=wet?1.3:1.84;direct=wet?.23:.62}
   state.light.value.set(bottom);uniforms.sky.value.set(top);uniforms.horizon.value.set(bottom);uniforms.cloud.value.set(cloud)
   uniforms.density.value=[.205,.404,.573,.46][weather];uniforms.night.value=+dark
@@ -174,14 +178,29 @@ export function atmosphere(renderer,camera){
   glass.emissiveIntensity=dark?.094:evening?.074:.005;lit.emissiveIntensity=dark?2.9:evening?1.25:.17
   tube.emissiveIntensity=dark?3.4:.48;bluefloor.opacity=dark?.35:.019;glowMat.opacity=dark?.73:evening?.37:0
   for(let o of lights)o.visible=evening||dark
-  for(let lamp of washes){lamp.visible=evening||dark;lamp.intensity=dark?68:22}
-  pools.opacity=dark?.36:evening?.11:0
+  for(const lamp of washes){
+   lamp.visible=evening||dark||lamp.position.x===79||lamp.position.x===-7
+   lamp.userData.watts=lamp.intensity=lamp.position.x===79?(dark?27:13):lamp.position.x===-7?(dark?24:12):(dark?68:22)*(lamp.position.x===-43.8?.15:1)
+   lamp.color.set(0xffc787)
+  }
+  pools.opacity=dark?.5:evening?.14:0
   for(let o of [asphalt,paving,footway,grass]){o.color.set(0xffffff);o.roughness=wet&&o!==grass?.31:.92}
   previous.setScalar(999)
  }
  function update(t,dt,player,mode){
   let {x,z,yaw}=player
-  const sheltered=(rx,rz)=>(rx>73.5&&rx<82&&Math.abs(rz+88)<15)||(Math.abs(rx-103)<2.4&&Math.abs(rz-69.9)<2.7)||(Math.abs(rx-95)<2.4&&Math.abs(rz+48)<2.9)||(Math.abs(rx-28)<3.11&&rz>-39&&rz<76)||(Math.abs(rx)<41&&rz<-53&&rz>-65)||(Math.abs(rx)<6.8&&rz<-49&&rz>-53)||(Math.abs(rx+7)<4.7&&rz>100&&rz<108)
+  if(state.outbreak.value){
+   for(const [i,lamp] of washes.entries()){
+    if(lamp.position.x===-7)continue
+    const power=Math.sin(t*1.75+i*11)>.58&&Math.sin(t*16+i*3.1)>.12
+    lamp.intensity=lamp.userData.watts*(power?.036:.61+.19*Math.sin(t*4.7+i))
+    lamp.color.set(i%3===0?0xff3918:0xffb776)
+   }
+   for(const [i,l] of lights.entries())l.visible=(dark||state.dusk.value===1)&&(Math.abs(l.position.x+7)<5&&l.position.z===100||i%3!==1&&(Math.sin(t*1.3+i*3)<.6||Math.sin(t*13+i)>.31))
+   pools.opacity=dark?.105:.02
+   tube.emissiveIntensity=dark?(Math.sin(t*1.7)>.65&&Math.cos(t*17)<0?.08:1.34):.22
+  }
+  const sheltered=(rx,rz)=>(rx>73.5&&rx<82&&Math.abs(rz+88)<15)||(Math.abs(rx-103)<2.4&&Math.abs(rz-69.9)<2.7)||(Math.abs(rx-95)<2.4&&Math.abs(rz+48)<2.9)||(Math.abs(rx-28)<3.11&&rz>-39&&rz<76)||(Math.abs(rx)<41&&rz<-53&&rz>-65)||(Math.abs(rx)<6.8&&rz<-49&&rz>-53)||(Math.abs(rx+7)<5.1&&rz>100&&rz<111)||(Math.abs(rx+7)>8.43&&Math.abs(rx+7)<19.5&&rz>=111&&rz<126)||(Math.abs(rx+7)<19.5&&rz>125.6&&rz<140)
   state.cover=sheltered(x,z)
   runoff.visible=flood.visible=wet
   showers?.update(t,dt,player,mode,wet,state.cover)

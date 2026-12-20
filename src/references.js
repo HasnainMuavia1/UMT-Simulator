@@ -16,7 +16,7 @@ export const refs=[
  ['Maps • Girls Gate photos','https://www.google.com/maps/search/?api=1&query=Girls+Gate+UMT+Lahore'],
  ['Maps • Cafeteria photos','https://www.google.com/maps/search/?api=1&query=UMT+Cafeteria+Lahore'],
  ['December walk • Greens and palm drive','https://www.youtube.com/shorts/OIHOHl0UqKs'],
- ['Night walk • SAI and tower','https://www.youtube.com/shorts/LKhaTP9x8uc'],
+ ['Night walk • ILM, SAI and tower','https://www.youtube.com/shorts/LKhaTP9x8uc'],
  ['Poly Haven • CC0 surface scans','https://polyhaven.com/textures'],
  ['UMT • Campus map and key','https://oin.umt.edu.pk/Campus-map.aspx'],
  ['Campus plan • 2021','https://admin.umt.edu.pk/Media/Site/oin/FileManager/2021/Map-only.jpg'],
@@ -28,14 +28,21 @@ export const refs=[
  ['UMT • Cohort 2 and Admin','https://www.umt.edu.pk/news/Convocation-Gowns-and-Invitation-Cards-Collection-Schedule.aspx'],
  ['UMT • School and block names','https://admin.umt.edu.pk/Media/Site/qac/FileManager/2025/SCA%20%26%20CASTECH%20V4.pdf'],
  ...[['New building','reel/DfUEl6bIQjh'],['Arcade seating','reel/DerHasTMFzU'],['Night aerials','p/Del9Wwel2_4'],['Walkway lights','reel/DfNCZRVsC1M'],['View across the mosque','reel/DePaUWPqmWp'],['UMT • December 2','reel/DgcnRkvBWuI'],['UMT • December 11','reel/DgzyXnthxy_']].map(([n,k])=>[n,'https://www.instagram.com/'+k+'/']),
- ...[['New building tour','-NL24KjiQlY'],['Mosque walkthrough','Pps-81MqVTI'],['Fall 2026 orientation','arC3edBKwQU'],['Campus walkthrough','X_IlzUc9eo0'],['Smart campus tour','AQF5dXx7LRw']].map(([n,k])=>[n,'https://www.youtube.com/watch?v='+k])]
+ ...[['New building tour','-NL24KjiQlY'],['Mosque walkthrough','Pps-81MqVTI'],['Fall 2026 orientation','arC3edBKwQU'],['Campus walkthrough','X_IlzUc9eo0'],['Smart campus tour','AQF5dXx7LRw']].map(([n,k])=>[n,'https://www.youtube.com/watch?v='+k]),
+ ['December 13 • Greens and solar walk','https://www.snapchat.com/%40snapchat/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcWdhbmxmd3hkAaJu_Ot8AaJu99uZAAAAAA'],
+ ['UMT • Masjid entrance and courtyard','https://www.facebook.com/umtofficial/videos/he-causes-the-dawn-to-break-and-has-made-the-night-for-rest-and-made-the-sun-and/2551138755050702/'],
+ ['Masjid • Main entrance and hall approach','https://www.instagram.com/reel/C5S_hN_CiWB/'],
+ ['Masjid • Street view','https://www.instagram.com/reel/DVtKz9cDDoR/'],
+ ['Masjid • Dome and ceiling details','https://www.youtube.com/shorts/XqlX2XMfl1w'],
+ ['December 18 • Tower from the Greens','https://www.instagram.com/reel/DhFg-tUMdTG/'],
+ ['UMT • Mosque features','https://www.umt.edu.pk/mosque/Salient-Features.aspx']]
 
 // Distinguish footage and photographs from broad context and plan references.
 const indexByStop = [
- [28,35,5,6], [16,23], [23,20], [23,20], [23,20], [23,20], [23,20], [31,9,16],
- [20,22], [15,20], [22,16,20,4], [26,20], [21,25,17], [24,36,32], [11,20], [20,27],
- [26,20], [20,22], [0,1,2,3], [20,23], [15,20], [20,23], [11,20], [16,23], [20,26],
- [14,20], [8,12,13], [16,23], [1,2,3,0], [20,11], [7,15], [7,20], [20,26], [21,26],
+ [28,35,5,6], [16,40,23], [23,20], [23,20], [23,20], [23,20], [23,20], [31,9,16],
+ [20,22], [15,20], [22,16,20,4], [26,20], [21,25,17], [42,41,43,32,44,24,36,46], [11,20], [20,27],
+ [45,26,17,20], [20,22], [0,1,2,3], [20,23], [15,20], [20,23], [11,20], [16,23], [20,26],
+ [14,20], [8,12,13], [16,23], [1,2,3,0], [17,20,11], [7,15], [7,20], [20,26], [21,26],
  [20,11], [11,20], [9,20], [16,23], [20,22], [23,16], [16,17], [31,23,9]
 ]
 export const referencesFor=i=>(indexByStop[i]||[20]).map(k=>refs[k])

@@ -1,0 +1,126 @@
+#hud #gameMode{background:#a92e23;border:1px solid #ffb3a273;font-size:14px;font-weight:680;height:46px;border-radius:28px;gap:8px;padding:0 17px;white-space:nowrap}
+#hud #gameMode:hover{background:#ce412b}
+#hud #gameMode[aria-pressed=true]{background:#172331e8;color:#fff;border-color:#ff6850}
+#gameMode[aria-pressed=true] svg{color:#ff735c}
+#gameKeys,.playing #progress,.playing #tour,.playing #meter,.playing #keys,.playing #touch,.playing #notification{display:none}
+.playing #gameKeys{display:block;font-size:12px;font-weight:600;text-shadow:0 1px 4px #000,0 0 12px #000;white-space:nowrap}
+.playing .switch.panel{background:#0a151dcc;border-color:#ffffff4a}
+.playing .switch button.selected{background:#f1e2c8}
+.playing #climate{z-index:43}
+.playing #view{cursor:crosshair}
+.playing #marker{opacity:.85}
+.survive{--signal:#fa493a;--margin:var(--g);--edge:var(--g);position:fixed;inset:0;color:#f6f3e9;font:500 16px -apple-system,Arial,sans-serif;z-index:3;touch-action:none}
+.survive button{color:inherit;font-weight:500;cursor:pointer}
+.survive button:focus-visible{outline-color:#ffb09b}
+.kicker,.entry{display:flex;align-items:center}
+.kicker,#roundName,#reloading,#combatNote{font:bold clamp(11px,.94vw,16px)/1.3 "Courier New",monospace;text-transform:uppercase;letter-spacing:.14em}
+.kicker{gap:14px;color:#fff6e9}
+.kicker:before{content:'';height:3px;width:46px;background:var(--signal)}
+.entry{gap:10px}
+.survive .entry button{font-weight:700;border-radius:12px;background:#ffffff1f;padding:14px 21px}
+.survive .entry .hot{background:#d43f2b}
+.survive button:hover{filter:brightness(1.28)}
+.survive .chooseLevels{color:#ffb598;text-decoration:underline;text-underline-offset:4px}
+.slate{border:1px solid #b1b9bd44;border-radius:23px;background:#0d1921e8;padding:25px}
+#interlude{z-index:45;background:#040a0ddd;backdrop-filter:blur(8px);display:grid;place-items:center;padding:25px;overflow:auto;touch-action:pan-y}
+.slate{width:min(505px,100%);margin:auto}
+.slate h2{font:800 clamp(44px,7vh,58px)/1.17 Impact,Arial,sans-serif;letter-spacing:.01em;margin:14px 0;text-transform:uppercase}
+.slate p,.desktopHelp{line-height:1.55;color:#c5ccce;margin:14px 0}
+.desktopHelp{line-height:2.05}.desktopHelp b{float:right;color:white}
+.slate .entry{margin-top:26px}
+#levelList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#levelList button{min-height:48px;text-align:left;justify-content:start;padding:9px 12px;background:#172127;border:1px solid #fff3}
+#levelList button:disabled{opacity:.58;cursor:default}#levelList b{color:#ff7466;font:700 19px Arial,sans-serif}
+#levelList button:enabled:hover{background:#7b2721}
+#combat{--margin:var(--g);--edge:var(--g);pointer-events:none;background:radial-gradient(ellipse,#0000 55%,#03080a59 100%);text-shadow:0 2px 5px #000}
+#combat button,#stick{pointer-events:auto;touch-action:none}
+#hurt{position:absolute;inset:0;background:radial-gradient(ellipse,transparent 30%,#e20e06ae);opacity:0}
+#roundName,#explosives{color:#ff8574}
+#tally,#ammo{font:400 clamp(19px,1.9vw,34px)/1.3 Impact,Arial,sans-serif;text-transform:uppercase}
+#tally{margin-top:4px}
+#reticle,#hitmark,#combatNote,#reloading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#reticle{width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 3px #000}
+#reticle:before,#reticle:after{content:'';position:absolute;width:24px;height:2px;left:-10px;top:1px;background:linear-gradient(to right,#fff 27%,transparent 27% 73%,#fff 73%);filter:drop-shadow(0 0 2px #111)}
+#reticle:after{transform:rotate(90deg)}
+#hitmark{font:40px Arial;color:#ff4d32}
+#combatNote{top:29%;font-size:clamp(12px,1.1vw,21px);text-align:center;width:65%;letter-spacing:.1em}
+#reloading{top:60%}
+#health{width:clamp(90px,15vw,233px);height:8px;background:#fff4;margin:6px 0}
+#health>div{height:100%;background:#f34638}
+#ammo{text-align:right;font-size:15px;letter-spacing:.05em}
+#bullets{font:750 36px Arial,sans-serif;margin-right:6px}
+#mobileFight,.touchHelp{display:none}
+@media(pointer:coarse){
+ #mobileFight,.touchHelp{display:block}.desktopHelp{display:none}
+ #stick,#mobileArms{position:absolute;bottom:calc(var(--edge) + 88px)}
+ #stick{left:6vw;width:114px;height:114px;border-radius:50%;background:#09121c59;border:1px solid #fffa;display:grid;place-items:center}
+ #stick div{border-radius:50%;background:#fff7;width:46px;height:46px}
+ #mobileArms{right:var(--margin);display:grid;grid-template-columns:58px 62px;gap:6px}
+ #mobileArms button{border:1px solid #fff6;background:#101b25c9;border-radius:16px;height:51px;font-size:13px}
+ #mobileArms #shoot{background:#da301fcd}
+}
+
+.playing #hud{z-index:4;background:linear-gradient(#06131e82,transparent 19%,transparent 82%,#02070ca8)}
+.playing header{z-index:5}
+.playing #climate{z-index:6}
+.survive#combat{z-index:5}
+.playing #hud:has(#climate:not([hidden])){z-index:7}
+.roundInfo,#ammo{position:absolute;border-radius:15px;background:#0a151dcc;padding:12px 16px;min-width:155px}
+.roundInfo{left:var(--g);top:calc(var(--g) + var(--safe-t) + 74px)}
+#tally{font:700 19px/1.25 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-transform:none}
+#hp{position:absolute;bottom:13px;right:14px;font-size:12px}
+#hp:before{content:'✚ ';color:#ff6753}
+#health{width:110px;margin:14px 51px 4px 0;height:6px;border-radius:4px;overflow:hidden}
+#ammo{bottom:var(--g);right:var(--g);min-width:130px;font:700 13px/1.25 Arial}
+#bearing{position:absolute;top:50%;left:50%;width:155px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;mask:radial-gradient(transparent 63%,black 70%)}
+#roundName{font-size:12px}
+#combatNote{top:23%;text-shadow:0 1px 4px black,0 1px 10px black;pointer-events:none}
+.slate p,.desktopHelp{font-size:14px}
+.slate h2{margin:10px 0}
+@media(max-width:900px),(pointer:coarse){
+ .playing #gameKeys{display:none}
+ #hud #gameMode{height:42px;padding:0 12px;font-size:13px}
+ .playing #corner{bottom:var(--g)}
+ .playing .switch{gap:0}
+ .playing .switch button{width:44px;min-width:44px;padding:0;font-size:0;gap:0}
+ .playing .middle{bottom:var(--g)}
+ .playing #mini{width:96px}
+ #ammo{min-width:100px;padding:8px 10px;font-size:11px}
+ #bullets{font-size:26px}
+ .playing #where{font-size:12px;max-width:115px}
+ .roundInfo{top:calc(70px + var(--safe-t));padding:10px;min-width:140px}
+ #tally{font-size:16px}
+ #health{width:78px}
+ #combatNote{top:28%;font-size:12px}
+}
+@media(max-width:700px){
+ #hud #gameMode{position:absolute;right:0;top:calc(112px - var(--g));height:40px}
+ body.playing #hud #gameMode{top:calc(70px - var(--g))}
+ #climate{top:116px}
+ #combatNote{top:30%;width:88%}
+ .slate{padding:18px}
+ #interlude{padding:12px}
+ .slate h2{font-size:36px}
+ .survive .entry button{padding:12px 14px;font-size:14px}
+ #levelList button{font-size:13px;padding:6px}
+ .desktopHelp{font-size:12px}
+}
+@media(max-height:510px){
+ #hud #gameMode{height:35px}
+ .roundInfo{top:58px}
+ .playing #mini{width:65px}
+ #stick{width:78px;height:78px;left:16%}
+ #stick,#mobileArms{bottom:22px}
+ #mobileArms{right:19%;grid-template-columns:52px 56px}
+ #mobileArms button{height:40px}
+ #combatNote{top:27%;max-width:48%}
+}
+#climate h3:not(:first-child){margin-top:18px}
+#climate button:disabled{opacity:.48;cursor:default}
+@media(min-width:901px) and (max-width:1060px){.playing #gameKeys{font-size:10px}}
+@media(max-width:410px){.playing #mini{width:75px}.playing #corner{bottom:calc(var(--g) + 8px)}.playing .switch button{width:39px;min-width:39px}}
+
+#mosqueStatus{padding:8px 15px;border-radius:25px;font-size:13px;font-weight:650;color:#ffedc6}
+.mosque #hud #gameMode,.mosque [data-mode]:not([data-mode="0"]),.mosque #survivalMenu,#map button:disabled{opacity:.5;cursor:not-allowed}
+.mosque #hud #gameMode{background:#162b3e}
+@media(max-width:700px){#mosqueStatus{position:fixed;left:50%;transform:translateX(-50%);top:calc(160px + var(--safe-t));white-space:nowrap}}
