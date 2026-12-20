@@ -109,6 +109,7 @@ Timeline: 0:00 rain and car, 0:04 Main Gate, 0:08 drive, 0:11 walk, cycle and ca
 - `html/zoverlay.html` has the titles and the mood labels. The closing card is the owner's `html/card.html`, unchanged. `z/comp.py` joins everything, and its `T` list is the timeline.
 - Sound (`z/sound.py`) uses only real CC0 Freesound recordings: the trailer track "Noir Now" by SondreDrakensson for the music, plus guns, growls, hits, explosions, rain, fire and wind. The car uses the game's own engine recordings. Each sound sits on a frame from the event logs, and the music's drop lands on frame 960. It is mastered to -14 LUFS. Credits and the licence check for each sound are in `zaudio/CREDITS.md` and `zaudio/licences.json`. The recordings are in `zaudio/assets/`. Don't commit or publish them on their own.
 - It covers all three times of day and all four kinds of weather. The `moods` shot cycles all 12 combinations, and the other shots spread them out.
+- Thumbnail: `trailer/youtube-thumbnail-game-mode.jpg` (`html/zthumb.html`), in the approved style: "ZOMBIES AT UMT" and a yellow "GAME MODE", with frame 445 of the trailer behind it.
 - Run `z/render.sh all` from `trailer/source`: frames, overlay, sound and video. Game Mode does not play out the same way twice (enemy moves and kills change), so mix the sound from the logs of the same frame capture (`fz/*/log.json`). Never reuse old logs with new frames. The frames and logs were deleted after the encode. `zaudio/soundtrack.wav` is the mastered sound used in the published video.
 
 Timeline: 0:00 moon and the road at Main Gate, 0:05 face to face, 0:07.5 black hit, 0:08 first fight (day), 0:11 rifle in the monsoon, 0:14 the horde (sunset), 0:16 drop and grenade, 0:18 shotgun in fog, 0:20.5 fires, 0:22 bicycle, 0:24.5 car on Palm Drive, 0:28.5 twelve moods, 0:32.5 from above, 0:35.5 level 10 last stand with a slow-motion grenade, 0:43.5 "You survived", 0:45.4 "GAME MODE" title, 0:49.5 closing card.
@@ -125,7 +126,7 @@ Timeline: 0:00 moon and the road at Main Gate, 0:05 face to face, 0:07.5 black h
 ## Not tested
 
 - Game Mode on a real phone or tablet, and its frame rate on slow devices.
-- The Game Mode trailer was only watched as frames and measured. Nobody listened to it, including on phone speakers. It has no YouTube thumbnail of its own.
+- The Game Mode trailer was only watched as frames and measured. Nobody listened to it, including on phone speakers. 
 
 - A real phone, and Safari or iPhone sound. Phone layouts were only checked at phone screen sizes in Chrome.
 - A full `./render.sh all` from the saved sources. Setup, one clip, the overlays, stills, thumbnail and music were each run on their own.
